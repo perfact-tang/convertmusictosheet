@@ -1,0 +1,115 @@
+{
+  "subtitle": "霓虹日系流行 · 原曲 Ab 大调（4降号）· 动感织体与宏大琶音",
+  "badge": "Ab 大调 · 4 降号",
+  "default_difficulty": 2,
+  "canonical": {
+    "song_id": "demo_neon_starlight",
+    "title": "Neon Starlight Horizon (J-Pop)",
+    "original_key": "Ab",
+    "bpm": 116,
+    "time_signature": "4/4",
+    "duration_sec": 16.6,
+    "source_mode": "demucs",
+    "waveform_peaks": [
+      0.35, 0.58, 0.72, 0.64, 0.52, 0.69, 0.81, 0.74,
+      0.62, 0.78, 0.86, 0.79, 0.65, 0.71, 0.84, 0.90,
+      0.77, 0.69, 0.85, 0.93, 0.88, 0.76, 0.82, 0.95,
+      1.0, 0.94, 0.86, 0.92, 0.98, 0.89, 0.81, 0.93,
+      0.97, 0.91, 0.84, 0.78, 0.89, 0.95, 0.86, 0.77,
+      0.70, 0.83, 0.79, 0.68, 0.61, 0.54, 0.45, 0.34
+    ],
+    "chroma_energy": [0.85, 0.72, 0.16, 0.92, 0.14, 0.76, 0.18, 0.54, 1.0, 0.15, 0.68, 0.21],
+    "measures": [
+      {
+        "idx": 1,
+        "section": "Verse",
+        "chord": "Ab",
+        "melody": [
+          {"pitch": "C5", "beats": 0.5},
+          {"pitch": "Eb5", "beats": 0.5},
+          {"pitch": "Ab5", "beats": 1.0},
+          {"pitch": "G5", "beats": 1.0},
+          {"pitch": "Eb5", "beats": 1.0}
+        ]
+      },
+      {
+        "idx": 2,
+        "section": "Verse",
+        "chord": "Fm",
+        "melody": [
+          {"pitch": "F5", "beats": 1.0},
+          {"pitch": "Eb5", "beats": 0.5},
+          {"pitch": "C5", "beats": 1.5},
+          {"pitch": "Bb4", "beats": 1.0}
+        ]
+      },
+      {
+        "idx": 3,
+        "section": "Verse",
+        "chord": "Db",
+        "melody": [
+          {"pitch": "Ab4", "beats": 0.5},
+          {"pitch": "Bb4", "beats": 0.5},
+          {"pitch": "C5", "beats": 1.0},
+          {"pitch": "Db5", "beats": 1.0},
+          {"pitch": "Eb5", "beats": 1.0}
+        ]
+      },
+      {
+        "idx": 4,
+        "section": "Verse",
+        "chord": "Eb",
+        "melody": [
+          {"pitch": "Eb5", "beats": 1.5},
+          {"pitch": "F5", "beats": 0.5},
+          {"pitch": "G5", "beats": 2.0}
+        ]
+      },
+      {
+        "idx": 5,
+        "section": "Chorus",
+        "chord": "Db",
+        "melody": [
+          {"pitch": "Ab5", "beats": 1.0},
+          {"pitch": "G5", "beats": 0.5},
+          {"pitch": "F5", "beats": 1.0},
+          {"pitch": "Eb5", "beats": 0.5},
+          {"pitch": "F5", "beats": 1.0}
+        ]
+      },
+      {
+        "idx": 6,
+        "section": "Chorus",
+        "chord": "Eb",
+        "melody": [
+          {"pitch": "G5", "beats": 1.0},
+          {"pitch": "F5", "beats": 0.5},
+          {"pitch": "Eb5", "beats": 1.5},
+          {"pitch": "Bb4", "beats": 1.0}
+        ]
+      },
+      {
+        "idx": 7,
+        "section": "Chorus",
+        "chord": "Fm",
+        "melody": [
+          {"pitch": "C5", "beats": 0.5},
+          {"pitch": "Eb5", "beats": 0.5},
+          {"pitch": "F5", "beats": 1.0},
+          {"pitch": "Ab5", "beats": 1.0},
+          {"pitch": "G5", "beats": 1.0}
+        ]
+      },
+      {
+        "idx": 8,
+        "section": "Chorus",
+        "chord": "Ab",
+        "melody": [
+          {"pitch": "Eb5", "beats": 1.0},
+          {"pitch": "C5", "beats": 1.0},
+          {"pitch": "Ab4", "beats": 2.0}
+        ]
+      }
+    ]
+  }
+}

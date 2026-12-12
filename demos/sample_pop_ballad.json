@@ -1,0 +1,112 @@
+{
+  "subtitle": "抒情钢琴曲 · 原曲 Db 大调（5降号）→ 一键转 C 大调立省 5 黑键",
+  "badge": "Db 大调 · 5 降号",
+  "default_difficulty": 2,
+  "canonical": {
+    "song_id": "demo_midnight_rain",
+    "title": "Midnight Rain in Tokyo (Ballad)",
+    "original_key": "Db",
+    "bpm": 88,
+    "time_signature": "4/4",
+    "duration_sec": 21.8,
+    "source_mode": "demucs",
+    "waveform_peaks": [
+      0.18, 0.25, 0.34, 0.42, 0.38, 0.29, 0.45, 0.52,
+      0.48, 0.36, 0.41, 0.56, 0.62, 0.55, 0.44, 0.38,
+      0.49, 0.58, 0.67, 0.72, 0.65, 0.54, 0.60, 0.70,
+      0.78, 0.85, 0.91, 0.88, 0.76, 0.68, 0.82, 0.94,
+      1.0, 0.92, 0.84, 0.79, 0.88, 0.95, 0.90, 0.75,
+      0.66, 0.72, 0.80, 0.74, 0.61, 0.53, 0.42, 0.31
+    ],
+    "chroma_energy": [0.42, 1.0, 0.14, 0.68, 0.12, 0.86, 0.74, 0.18, 0.95, 0.15, 0.82, 0.11],
+    "measures": [
+      {
+        "idx": 1,
+        "section": "Intro",
+        "chord": "Db",
+        "melody": [
+          {"pitch": "F4", "beats": 1.0},
+          {"pitch": "Ab4", "beats": 1.0},
+          {"pitch": "Db5", "beats": 1.5},
+          {"pitch": "C5", "beats": 0.5}
+        ]
+      },
+      {
+        "idx": 2,
+        "section": "Intro",
+        "chord": "Ab",
+        "melody": [
+          {"pitch": "Bb4", "beats": 1.0},
+          {"pitch": "Ab4", "beats": 1.0},
+          {"pitch": "Eb4", "beats": 2.0}
+        ]
+      },
+      {
+        "idx": 3,
+        "section": "Verse",
+        "chord": "Bbm",
+        "melody": [
+          {"pitch": "F4", "beats": 0.5},
+          {"pitch": "Ab4", "beats": 0.5},
+          {"pitch": "Bb4", "beats": 1.0},
+          {"pitch": "Db5", "beats": 1.0},
+          {"pitch": "C5", "beats": 1.0}
+        ]
+      },
+      {
+        "idx": 4,
+        "section": "Verse",
+        "chord": "Gb",
+        "melody": [
+          {"pitch": "Bb4", "beats": 1.5},
+          {"pitch": "Ab4", "beats": 0.5},
+          {"pitch": "Gb4", "beats": 1.0},
+          {"pitch": "F4", "beats": 1.0}
+        ]
+      },
+      {
+        "idx": 5,
+        "section": "Chorus",
+        "chord": "Db",
+        "melody": [
+          {"pitch": "Db5", "beats": 1.0},
+          {"pitch": "Eb5", "beats": 0.5},
+          {"pitch": "F5", "beats": 1.5},
+          {"pitch": "Eb5", "beats": 1.0}
+        ]
+      },
+      {
+        "idx": 6,
+        "section": "Chorus",
+        "chord": "Ab",
+        "melody": [
+          {"pitch": "C5", "beats": 1.0},
+          {"pitch": "Db5", "beats": 0.5},
+          {"pitch": "Eb5", "beats": 1.5},
+          {"pitch": "C5", "beats": 1.0}
+        ]
+      },
+      {
+        "idx": 7,
+        "section": "Chorus",
+        "chord": "Bbm",
+        "melody": [
+          {"pitch": "Bb4", "beats": 1.0},
+          {"pitch": "C5", "beats": 0.5},
+          {"pitch": "Db5", "beats": 1.5},
+          {"pitch": "Ab4", "beats": 1.0}
+        ]
+      },
+      {
+        "idx": 8,
+        "section": "Chorus",
+        "chord": "Gb",
+        "melody": [
+          {"pitch": "Gb4", "beats": 1.0},
+          {"pitch": "Ab4", "beats": 1.0},
+          {"pitch": "Db5", "beats": 2.0}
+        ]
+      }
+    ]
+  }
+}

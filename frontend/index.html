@@ -1,0 +1,3297 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AI Music to Piano — AI Piano Re-Composition Studio</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Playfair+Display:ital,wght@0,600;0,700;1,600&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <script src="https://cdn.jsdelivr.net/npm/opensheetmusicdisplay@1.8.8/build/opensheetmusicdisplay.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/tone@14.7.77/build/Tone.js"></script>
+  <style>
+    :root {
+      --bg: #080b14;
+      --bg-elev: #0f1524;
+      --bg-card: rgba(17, 24, 42, 0.84);
+      --bg-card-solid: #11182a;
+      --border: rgba(148, 163, 184, 0.16);
+      --border-gold: rgba(245, 196, 81, 0.42);
+      --text: #f1f5f9;
+      --text-soft: #94a3b8;
+      --text-muted: #64748b;
+      --gold: #f5c451;
+      --gold-soft: rgba(245, 196, 81, 0.14);
+      --cyan: #38bdf8;
+      --cyan-soft: rgba(56, 189, 248, 0.14);
+      --violet: #a78bfa;
+      --emerald: #34d399;
+      --rose: #fb7185;
+      --radius: 16px;
+      --shadow: 0 20px 50px rgba(0, 0, 0, 0.45);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans", "Yu Gothic", sans-serif;
+      background:
+        radial-gradient(ellipse 80% 55% at 15% -5%, rgba(56, 189, 248, 0.12), transparent 60%),
+        radial-gradient(ellipse 70% 50% at 85% 0%, rgba(245, 196, 81, 0.10), transparent 55%),
+        radial-gradient(ellipse 60% 45% at 50% 100%, rgba(167, 139, 250, 0.09), transparent 65%),
+        var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      overflow-x: hidden;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* ================= NAVBAR ================= */
+    .navbar {
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 14px 28px;
+      background: rgba(8, 11, 20, 0.78);
+      backdrop-filter: blur(18px);
+      border-bottom: 1px solid var(--border);
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      cursor: pointer;
+    }
+    .brand-icon {
+      width: 38px;
+      height: 38px;
+      border-radius: 12px;
+      background: linear-gradient(135deg, #f5c451 0%, #e09f24 55%, #38bdf8 100%);
+      display: grid;
+      place-items: center;
+      font-size: 19px;
+      color: #080b14;
+      font-weight: 800;
+      box-shadow: 0 6px 20px rgba(245, 196, 81, 0.30);
+    }
+    .brand-text h1 {
+      font-family: 'Playfair Display', Georgia, serif;
+      font-size: 19px;
+      font-weight: 700;
+      letter-spacing: 0.2px;
+      color: #fff;
+      line-height: 1.1;
+    }
+    .brand-text span {
+      font-size: 11px;
+      color: var(--text-soft);
+      letter-spacing: 0.4px;
+    }
+    .nav-right {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+    .status-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 6px 12px;
+      border-radius: 999px;
+      background: rgba(15, 23, 42, 0.75);
+      border: 1px solid var(--border);
+      font-size: 12px;
+      color: var(--text-soft);
+    }
+    .status-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--emerald);
+      box-shadow: 0 0 10px var(--emerald);
+    }
+    .lang-switcher {
+      display: inline-flex;
+      background: rgba(15, 23, 42, 0.85);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 3px;
+      gap: 2px;
+    }
+    .lang-btn {
+      border: none;
+      background: transparent;
+      color: var(--text-soft);
+      padding: 5px 11px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+    .lang-btn:hover { color: #fff; }
+    .lang-btn.active {
+      background: linear-gradient(135deg, #f5c451, #e5a932);
+      color: #090d16;
+      box-shadow: 0 2px 10px rgba(245, 196, 81, 0.35);
+    }
+
+    /* ================= VIEWS ================= */
+    .view { display: none; animation: fadeIn 0.35s ease; }
+    .view.active { display: block; }
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* ================= ACT 1: UPLOAD LANDING ================= */
+    .upload-shell {
+      max-width: 1080px;
+      margin: 0 auto;
+      padding: 40px 24px 64px;
+    }
+    .hero {
+      text-align: center;
+      margin-bottom: 34px;
+    }
+    .hero-eyebrow {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 14px;
+      border-radius: 999px;
+      background: var(--gold-soft);
+      border: 1px solid var(--border-gold);
+      color: var(--gold);
+      font-size: 12px;
+      font-weight: 600;
+      letter-spacing: 0.4px;
+      margin-bottom: 16px;
+    }
+    .hero h2 {
+      font-family: 'Playfair Display', 'PingFang SC', serif;
+      font-size: clamp(30px, 4.2vw, 46px);
+      font-weight: 700;
+      line-height: 1.18;
+      margin-bottom: 12px;
+      background: linear-gradient(135deg, #ffffff 0%, #fde68a 55%, #7dd3fc 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+    .hero p {
+      max-width: 680px;
+      margin: 0 auto;
+      font-size: 15px;
+      line-height: 1.65;
+      color: var(--text-soft);
+    }
+
+    .upload-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 22px;
+      padding: 28px;
+      box-shadow: var(--shadow);
+      backdrop-filter: blur(20px);
+    }
+
+    .dropzone {
+      position: relative;
+      border: 2px dashed rgba(245, 196, 81, 0.36);
+      border-radius: 18px;
+      padding: 36px 24px;
+      text-align: center;
+      background: linear-gradient(180deg, rgba(245, 196, 81, 0.05), rgba(56, 189, 248, 0.03));
+      cursor: pointer;
+      transition: all 0.25s ease;
+    }
+    .dropzone:hover, .dropzone.dragover {
+      border-color: var(--gold);
+      background: linear-gradient(180deg, rgba(245, 196, 81, 0.11), rgba(56, 189, 248, 0.06));
+      transform: translateY(-2px);
+    }
+    .drop-icon {
+      width: 58px;
+      height: 58px;
+      border-radius: 16px;
+      margin: 0 auto 14px;
+      display: grid;
+      place-items: center;
+      font-size: 26px;
+      background: rgba(245, 196, 81, 0.14);
+      border: 1px solid rgba(245, 196, 81, 0.35);
+    }
+    .dropzone h3 { font-size: 18px; font-weight: 700; margin-bottom: 6px; color: #fff; }
+    .dropzone p { font-size: 13px; color: var(--text-soft); }
+    .file-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      margin-top: 14px;
+      padding: 7px 14px;
+      border-radius: 999px;
+      background: rgba(52, 211, 153, 0.14);
+      border: 1px solid rgba(52, 211, 153, 0.4);
+      color: var(--emerald);
+      font-size: 13px;
+      font-weight: 600;
+    }
+
+    .section-label {
+      font-size: 12px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.9px;
+      color: var(--text-soft);
+      margin: 24px 0 12px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .tier-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 14px;
+    }
+    .tier-card {
+      position: relative;
+      text-align: left;
+      padding: 16px 18px;
+      border-radius: 15px;
+      background: rgba(15, 23, 42, 0.72);
+      border: 1.5px solid var(--border);
+      color: var(--text);
+      cursor: pointer;
+      transition: all 0.22s ease;
+    }
+    .tier-card:hover { border-color: rgba(245, 196, 81, 0.45); transform: translateY(-2px); }
+    .tier-card.selected {
+      border-color: var(--gold);
+      background: linear-gradient(150deg, rgba(245, 196, 81, 0.15), rgba(15, 23, 42, 0.9));
+      box-shadow: 0 8px 26px rgba(245, 196, 81, 0.16);
+    }
+    .tier-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 8px;
+    }
+    .tier-badge {
+      font-size: 11px;
+      font-weight: 700;
+      padding: 3px 9px;
+      border-radius: 999px;
+      background: rgba(148, 163, 184, 0.14);
+      color: var(--text-soft);
+    }
+    .tier-card.selected .tier-badge {
+      background: var(--gold);
+      color: #090d16;
+    }
+    .tier-card h4 { font-size: 16px; font-weight: 700; margin-bottom: 5px; }
+    .tier-card p { font-size: 12.5px; line-height: 1.5; color: var(--text-soft); }
+
+    .options-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      margin-top: 20px;
+      padding-top: 18px;
+      border-top: 1px solid var(--border);
+    }
+    .opt-group {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+    }
+    .opt-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 7px 12px;
+      border-radius: 10px;
+      background: rgba(15, 23, 42, 0.85);
+      border: 1px solid var(--border);
+      font-size: 12.5px;
+      color: var(--text-soft);
+    }
+    .opt-chip select {
+      background: transparent;
+      border: none;
+      color: #fff;
+      font-size: 12.5px;
+      font-weight: 600;
+      outline: none;
+      cursor: pointer;
+    }
+    .opt-chip select option { background: #0f1524; color: #fff; }
+    .opt-chip input[type="checkbox"] { accent-color: var(--gold); cursor: pointer; }
+
+    .btn-primary {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 9px;
+      padding: 13px 26px;
+      border: none;
+      border-radius: 13px;
+      background: linear-gradient(135deg, #f5c451 0%, #e5a324 100%);
+      color: #090d16;
+      font-size: 14.5px;
+      font-weight: 800;
+      cursor: pointer;
+      box-shadow: 0 10px 28px rgba(245, 196, 81, 0.30);
+      transition: all 0.2s ease;
+    }
+    .btn-primary:hover:not(:disabled) { transform: translateY(-1px); box-shadow: 0 14px 34px rgba(245, 196, 81, 0.42); }
+    .btn-primary:disabled { opacity: 0.45; cursor: not-allowed; box-shadow: none; }
+
+    .btn-secondary {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 9px 15px;
+      border-radius: 11px;
+      background: rgba(30, 41, 59, 0.78);
+      border: 1px solid var(--border);
+      color: var(--text);
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.18s ease;
+    }
+    .btn-secondary:hover { border-color: rgba(245, 196, 81, 0.45); color: #fff; }
+
+    .demos-section { margin-top: 28px; }
+    .demo-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 14px;
+    }
+    .demo-card {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      padding: 16px 20px;
+      border-radius: 16px;
+      background: rgba(15, 23, 42, 0.72);
+      border: 1px solid var(--border);
+      cursor: pointer;
+      transition: all 0.2s ease;
+      text-align: left;
+    }
+    .demo-card:hover {
+      border-color: var(--cyan);
+      background: rgba(56, 189, 248, 0.08);
+      transform: translateY(-2px);
+    }
+    .demo-card h4 { font-size: 15px; font-weight: 700; color: #fff; margin-bottom: 4px; }
+    .demo-card p { font-size: 12px; color: var(--text-soft); }
+    .demo-play-tag {
+      flex-shrink: 0;
+      padding: 7px 13px;
+      border-radius: 10px;
+      background: var(--cyan-soft);
+      border: 1px solid rgba(56, 189, 248, 0.35);
+      color: var(--cyan);
+      font-size: 12px;
+      font-weight: 700;
+    }
+
+    /* ================= ACT 2: 5-AGENT ANIMATION THEATER ================= */
+    .theater-shell {
+      max-width: 1120px;
+      margin: 0 auto;
+      padding: 36px 24px 64px;
+    }
+    .theater-header {
+      text-align: center;
+      margin-bottom: 26px;
+    }
+    .theater-header h2 {
+      font-family: 'Playfair Display', 'PingFang SC', serif;
+      font-size: 30px;
+      margin-bottom: 8px;
+      color: #fff;
+    }
+    .theater-header p { font-size: 14px; color: var(--text-soft); }
+
+    .theater-stage {
+      background: var(--bg-card);
+      border: 1px solid var(--border-gold);
+      border-radius: 22px;
+      padding: 24px;
+      box-shadow: var(--shadow);
+      margin-bottom: 20px;
+    }
+    .stage-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      margin-bottom: 16px;
+    }
+    .stage-agent-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      padding: 8px 16px;
+      border-radius: 999px;
+      background: var(--gold-soft);
+      border: 1px solid var(--border-gold);
+      color: var(--gold);
+      font-weight: 700;
+      font-size: 14px;
+    }
+    .pulse-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: var(--gold);
+      animation: pulseGlow 1.2s infinite ease-in-out;
+    }
+    @keyframes pulseGlow {
+      0%, 100% { transform: scale(0.9); box-shadow: 0 0 0 0 rgba(245, 196, 81, 0.7); }
+      50% { transform: scale(1.2); box-shadow: 0 0 0 10px rgba(245, 196, 81, 0); }
+    }
+    .stage-timer {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 13px;
+      color: var(--text-soft);
+    }
+    .theater-audio-bar {
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      padding: 10px 15px;
+      margin-bottom: 14px;
+      border-radius: 13px;
+      background: linear-gradient(135deg, rgba(245, 196, 81, 0.11), rgba(56, 189, 248, 0.08));
+      border: 1px solid rgba(245, 196, 81, 0.34);
+    }
+    .theater-audio-bar.visible { display: flex; flex-wrap: wrap; }
+    .ta-left {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+      flex: 1;
+    }
+    .ta-eq {
+      display: inline-flex;
+      align-items: flex-end;
+      gap: 2px;
+      height: 16px;
+    }
+    .ta-eq i {
+      display: block;
+      width: 3px;
+      border-radius: 2px;
+      background: var(--gold);
+      animation: eqBounce 0.75s infinite ease-in-out alternate;
+    }
+    .ta-eq i:nth-child(2) { animation-delay: 0.2s; }
+    .ta-eq i:nth-child(3) { animation-delay: 0.4s; }
+    .ta-eq.paused i { animation: none; height: 4px !important; opacity: 0.45; }
+    @keyframes eqBounce {
+      from { height: 4px; }
+      to { height: 16px; }
+    }
+    .ta-track-meta { min-width: 0; flex: 1; }
+    .ta-track-title {
+      font-size: 12.5px;
+      font-weight: 700;
+      color: #fde68a;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .ta-progress-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-top: 4px;
+    }
+    .ta-progress-track {
+      flex: 1;
+      height: 4px;
+      border-radius: 999px;
+      background: rgba(148, 163, 184, 0.22);
+      overflow: hidden;
+    }
+    .ta-progress-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, #f5c451, #38bdf8);
+      transition: width 0.15s linear;
+    }
+    .ta-time {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 10.5px;
+      color: var(--text-soft);
+      flex-shrink: 0;
+    }
+    .ta-controls {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .ta-btn {
+      border: 1px solid var(--border-gold);
+      background: rgba(15, 23, 42, 0.85);
+      color: #fde68a;
+      border-radius: 9px;
+      padding: 5px 11px;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .ta-btn:hover { background: var(--gold); color: #090d16; }
+    .ta-vol { width: 70px; accent-color: var(--gold); cursor: pointer; }
+    .theater-canvas-wrap {
+      width: 100%;
+      height: 280px;
+      border-radius: 16px;
+      overflow: hidden;
+      background: radial-gradient(circle at 50% 45%, #131c33 0%, #070a12 100%);
+      border: 1px solid rgba(148, 163, 184, 0.14);
+      position: relative;
+    }
+    #theaterCanvas { width: 100%; height: 100%; display: block; }
+    .stage-caption {
+      margin-top: 14px;
+      font-size: 14px;
+      color: #e2e8f0;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .stage-detail-text { color: var(--text-soft); font-size: 13px; }
+
+    .neo4j-theater-panel {
+      display: none;
+      margin-top: 14px;
+      padding: 14px 16px;
+      border-radius: 14px;
+      background: rgba(8, 13, 26, 0.82);
+      border: 1px solid rgba(56, 189, 248, 0.34);
+      animation: fadeIn 0.3s ease;
+    }
+    .neo4j-theater-panel.visible { display: grid; grid-template-columns: 1fr 1.25fr; gap: 14px; }
+    .nt-col h5 {
+      font-size: 11.5px;
+      font-weight: 700;
+      color: var(--cyan);
+      margin-bottom: 8px;
+      letter-spacing: 0.4px;
+    }
+    .nt-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+    .nt-chip {
+      font-size: 11.5px;
+      padding: 3px 9px;
+      border-radius: 999px;
+      background: rgba(245, 196, 81, 0.13);
+      border: 1px solid rgba(245, 196, 81, 0.32);
+      color: #fde68a;
+      font-weight: 600;
+    }
+    .nt-rel-list { display: flex; flex-direction: column; gap: 5px; }
+    .nt-rel {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 11px;
+      color: #93c5fd;
+      background: rgba(56, 189, 248, 0.08);
+      padding: 4px 8px;
+      border-radius: 7px;
+      border-left: 2px solid var(--cyan);
+    }
+    .neo4j-why-strip {
+      margin-bottom: 10px;
+      padding: 9px 12px;
+      border-radius: 10px;
+      background: rgba(56, 189, 248, 0.07);
+      border: 1px solid rgba(56, 189, 248, 0.22);
+      font-size: 11.5px;
+      line-height: 1.5;
+      color: #cbd5e1;
+    }
+
+    .agent-rail {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 12px;
+    }
+    .agent-step-card {
+      padding: 14px;
+      border-radius: 15px;
+      background: rgba(15, 23, 42, 0.68);
+      border: 1px solid var(--border);
+      transition: all 0.3s ease;
+    }
+    .agent-step-card.active {
+      border-color: var(--gold);
+      background: linear-gradient(160deg, rgba(245, 196, 81, 0.16), rgba(15, 23, 42, 0.92));
+      transform: translateY(-3px);
+      box-shadow: 0 10px 26px rgba(245, 196, 81, 0.15);
+    }
+    .agent-step-card.done {
+      border-color: rgba(52, 211, 153, 0.45);
+      background: rgba(16, 42, 39, 0.45);
+    }
+    .step-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 8px;
+      font-size: 18px;
+    }
+    .step-state {
+      font-size: 11px;
+      font-weight: 700;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: rgba(148, 163, 184, 0.14);
+      color: var(--text-soft);
+    }
+    .agent-step-card.active .step-state { background: var(--gold); color: #090d16; }
+    .agent-step-card.done .step-state { background: rgba(52, 211, 153, 0.22); color: var(--emerald); }
+    .agent-step-card h4 { font-size: 13.5px; font-weight: 700; margin-bottom: 4px; color: #fff; }
+    .agent-step-card p { font-size: 11.5px; line-height: 1.45; color: var(--text-soft); }
+
+    /* ================= ACT 3: CONCERT STUDIO ================= */
+    .studio-shell {
+      max-width: 1440px;
+      margin: 0 auto;
+      padding: 20px 24px 56px;
+    }
+    .param-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      padding: 14px 20px;
+      border-radius: 18px;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      margin-bottom: 18px;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.28);
+    }
+    .song-meta {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      min-width: 0;
+    }
+    .song-title-wrap h2 {
+      font-size: 18px;
+      font-weight: 700;
+      color: #fff;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      max-width: 310px;
+    }
+    .song-meta-pills {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 4px;
+    }
+    .meta-tag {
+      font-size: 11.5px;
+      padding: 2px 9px;
+      border-radius: 999px;
+      background: rgba(148, 163, 184, 0.14);
+      color: var(--text-soft);
+      font-weight: 600;
+    }
+    .meta-tag.gold { background: var(--gold-soft); color: var(--gold); }
+    .meta-tag.cyan { background: var(--cyan-soft); color: var(--cyan); }
+
+    .param-controls {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 12px;
+    }
+    .seg-group {
+      display: inline-flex;
+      background: rgba(8, 11, 20, 0.72);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 3px;
+      gap: 3px;
+    }
+    .seg-btn {
+      border: none;
+      background: transparent;
+      color: var(--text-soft);
+      padding: 7px 13px;
+      border-radius: 9px;
+      font-size: 12.5px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.18s ease;
+    }
+    .seg-btn:hover { color: #fff; }
+    .seg-btn.active {
+      background: linear-gradient(135deg, #f5c451, #e09f24);
+      color: #090d16;
+      font-weight: 700;
+    }
+    .seg-btn.pending-change {
+      box-shadow: 0 0 0 2px var(--cyan);
+    }
+
+    .key-select-wrap {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 7px 12px;
+      border-radius: 12px;
+      background: rgba(8, 11, 20, 0.72);
+      border: 1px solid var(--border);
+      font-size: 12.5px;
+      color: var(--text-soft);
+    }
+    .key-select-wrap.dirty { border-color: var(--cyan); box-shadow: 0 0 0 2px rgba(56, 189, 248, 0.25); }
+    .key-select-wrap select {
+      background: transparent;
+      border: none;
+      color: #fff;
+      font-size: 13px;
+      font-weight: 700;
+      outline: none;
+      cursor: pointer;
+    }
+    .key-select-wrap select option { background: #0f1524; color: #fff; }
+
+    .btn-recompose {
+      display: none;
+      align-items: center;
+      gap: 8px;
+      padding: 9px 18px;
+      border: none;
+      border-radius: 12px;
+      background: linear-gradient(135deg, #38bdf8 0%, #6366f1 100%);
+      color: #fff;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      box-shadow: 0 8px 24px rgba(56, 189, 248, 0.35);
+      animation: popIn 0.25s ease;
+    }
+    .btn-recompose.visible { display: inline-flex; }
+    .btn-recompose:hover { transform: translateY(-1px); filter: brightness(1.08); }
+    @keyframes popIn {
+      from { opacity: 0; transform: scale(0.92); }
+      to { opacity: 1; transform: scale(1); }
+    }
+
+    .studio-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1.55fr) minmax(350px, 0.95fr);
+      gap: 18px;
+      align-items: start;
+    }
+
+    .panel {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 18px;
+      box-shadow: 0 12px 34px rgba(0, 0, 0, 0.28);
+    }
+    .panel + .panel { margin-top: 16px; }
+
+    /* Transport */
+    .transport-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 14px;
+      padding-bottom: 14px;
+      border-bottom: 1px solid var(--border);
+    }
+    .transport-left, .transport-right {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 9px;
+    }
+    .btn-play {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 10px 20px;
+      border: none;
+      border-radius: 12px;
+      background: linear-gradient(135deg, #f5c451, #e5a324);
+      color: #090d16;
+      font-size: 13.5px;
+      font-weight: 800;
+      cursor: pointer;
+      box-shadow: 0 6px 20px rgba(245, 196, 81, 0.28);
+    }
+    .btn-play.playing {
+      background: linear-gradient(135deg, #fb7185, #e11d48);
+      color: #fff;
+      box-shadow: 0 6px 20px rgba(251, 113, 133, 0.30);
+    }
+    .speed-control {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      font-size: 12px;
+      color: var(--text-soft);
+      padding: 6px 11px;
+      border-radius: 10px;
+      background: rgba(8, 11, 20, 0.6);
+      border: 1px solid var(--border);
+    }
+    .speed-control input { width: 78px; accent-color: var(--gold); }
+    .measure-readout {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 12.5px;
+      padding: 6px 11px;
+      border-radius: 10px;
+      background: var(--gold-soft);
+      color: var(--gold);
+      border: 1px solid var(--border-gold);
+    }
+
+    /* Sheet Music */
+    .score-paper {
+      background: #fdfcf8;
+      border-radius: 14px;
+      padding: 14px 16px;
+      min-height: 330px;
+      max-height: 460px;
+      overflow-y: auto;
+      border: 1px solid rgba(245, 196, 81, 0.28);
+      box-shadow: inset 0 2px 10px rgba(0, 0, 0, 0.08);
+    }
+    #osmdContainer svg { width: 100% !important; height: auto !important; }
+
+    /* Virtual Piano */
+    .piano-wrap {
+      margin-top: 14px;
+      padding: 12px;
+      border-radius: 14px;
+      background: #070a12;
+      border: 1px solid var(--border);
+      overflow-x: auto;
+    }
+    .piano-legend {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 11.5px;
+      color: var(--text-soft);
+      margin-bottom: 8px;
+    }
+    .legend-dots { display: flex; gap: 14px; }
+    .ldot { display: inline-flex; align-items: center; gap: 5px; }
+    .ldot i { width: 9px; height: 9px; border-radius: 3px; display: inline-block; }
+    .piano-keys {
+      position: relative;
+      height: 104px;
+      display: flex;
+      min-width: 680px;
+      user-select: none;
+    }
+    .wkey {
+      flex: 1;
+      height: 100%;
+      background: linear-gradient(180deg, #f8fafc 0%, #e2e8f0 100%);
+      border: 1px solid #94a3b8;
+      border-radius: 0 0 6px 6px;
+      position: relative;
+      cursor: pointer;
+      transition: background 0.08s;
+      display: flex;
+      align-items: flex-end;
+      justify-content: center;
+      padding-bottom: 5px;
+      font-size: 9px;
+      color: #64748b;
+      font-weight: 600;
+    }
+    .wkey.active-rh { background: linear-gradient(180deg, #fde68a 0%, #f59e0b 100%) !important; color: #090d16; }
+    .wkey.active-lh { background: linear-gradient(180deg, #bae6fd 0%, #0ea5e9 100%) !important; color: #090d16; }
+    .bkey {
+      position: absolute;
+      top: 0;
+      width: 2.1%;
+      height: 62%;
+      background: linear-gradient(180deg, #1e293b 0%, #020617 100%);
+      border: 1px solid #0f172a;
+      border-radius: 0 0 5px 5px;
+      z-index: 3;
+      cursor: pointer;
+      transition: background 0.08s;
+    }
+    .bkey.active-rh { background: linear-gradient(180deg, #f5c451 0%, #d97706 100%) !important; }
+    .bkey.active-lh { background: linear-gradient(180deg, #38bdf8 0%, #0284c7 100%) !important; }
+
+    /* Right Panel: Professor & Live Neo4j Harmony Guide */
+    .card-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+    .card-head h3 {
+      font-size: 15px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      color: #fff;
+    }
+    .badge-soft {
+      font-size: 11px;
+      font-weight: 700;
+      padding: 3px 9px;
+      border-radius: 999px;
+      background: rgba(52, 211, 153, 0.14);
+      color: var(--emerald);
+      border: 1px solid rgba(52, 211, 153, 0.35);
+    }
+
+    .prof-summary {
+      font-size: 13px;
+      line-height: 1.55;
+      color: #fde68a;
+      padding: 10px 13px;
+      border-radius: 12px;
+      background: rgba(245, 196, 81, 0.09);
+      border: 1px solid rgba(245, 196, 81, 0.28);
+      margin-bottom: 10px;
+    }
+    .prof-list {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+    }
+    .prof-list li {
+      font-size: 12.5px;
+      line-height: 1.48;
+      color: #cbd5e1;
+      padding-left: 16px;
+      position: relative;
+    }
+    .prof-list li::before {
+      content: "✦";
+      position: absolute;
+      left: 0;
+      color: var(--gold);
+      font-size: 10px;
+      top: 2px;
+    }
+
+    /* Live Neo4j Harmony Teleprompter */
+    .harmony-banner {
+      display: grid;
+      grid-template-columns: 1fr auto 1fr;
+      align-items: center;
+      gap: 10px;
+      padding: 12px 14px;
+      border-radius: 13px;
+      background: linear-gradient(135deg, rgba(15, 23, 42, 0.92), rgba(30, 41, 59, 0.72));
+      border: 1px solid var(--border);
+      margin-bottom: 12px;
+    }
+    .chord-box { text-align: center; }
+    .chord-box .lbl { font-size: 10.5px; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.7px; }
+    .chord-box .val { font-size: 22px; font-weight: 800; color: var(--gold); line-height: 1.2; }
+    .chord-box .sub { font-size: 11px; color: var(--text-soft); }
+    .chord-box.next .val { font-size: 18px; color: var(--cyan); }
+    .arrow-beam { font-size: 18px; color: var(--text-muted); }
+
+    .neo4j-canvas-wrap {
+      width: 100%;
+      height: 235px;
+      border-radius: 14px;
+      background: radial-gradient(circle at 50% 45%, #111b32 0%, #070a12 100%);
+      border: 1px solid rgba(148, 163, 184, 0.16);
+      overflow: hidden;
+      position: relative;
+      cursor: pointer;
+    }
+    #neo4jCanvas { width: 100%; height: 100%; display: block; }
+
+    .pattern-strip {
+      margin-top: 11px;
+      padding: 10px 13px;
+      border-radius: 12px;
+      background: rgba(8, 11, 20, 0.65);
+      border: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .pattern-info h4 { font-size: 12.5px; font-weight: 700; color: #fff; }
+    .pattern-info span { font-size: 11px; color: var(--text-soft); }
+    .beat-dots { display: flex; gap: 6px; }
+    .bdot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: rgba(148, 163, 184, 0.25);
+      transition: all 0.12s;
+    }
+    .bdot.on {
+      background: var(--cyan);
+      box-shadow: 0 0 10px var(--cyan);
+      transform: scale(1.25);
+    }
+
+    .key-advice-box {
+      margin-top: 11px;
+      padding: 10px 13px;
+      border-radius: 12px;
+      background: rgba(56, 189, 248, 0.08);
+      border: 1px solid rgba(56, 189, 248, 0.28);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      font-size: 12px;
+      color: #cbd5e1;
+    }
+    .key-advice-btn {
+      flex-shrink: 0;
+      padding: 5px 11px;
+      border-radius: 8px;
+      border: 1px solid rgba(56, 189, 248, 0.45);
+      background: rgba(56, 189, 248, 0.16);
+      color: var(--cyan);
+      font-size: 11.5px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .key-advice-btn:hover { background: var(--cyan); color: #080b14; }
+
+    /* Collapsible Tech Drawer */
+    .drawer-toggle {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: transparent;
+      border: none;
+      color: var(--text-soft);
+      font-size: 12.5px;
+      font-weight: 600;
+      cursor: pointer;
+      padding: 2px 0;
+    }
+    .drawer-body { display: none; margin-top: 12px; }
+    .drawer-body.open { display: block; }
+    .trace-item {
+      padding: 9px 11px;
+      border-radius: 10px;
+      background: rgba(8, 11, 20, 0.65);
+      border: 1px solid var(--border);
+      margin-bottom: 8px;
+      font-size: 12px;
+    }
+    .trace-item strong { color: #fff; }
+    .trace-item .ms { font-family: 'JetBrains Mono', monospace; color: var(--gold); float: right; font-size: 11px; }
+    .trace-item p { color: var(--text-soft); margin-top: 3px; font-size: 11.5px; }
+    .cypher-box {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 11px;
+      line-height: 1.5;
+      color: #7dd3fc;
+      background: #050810;
+      padding: 10px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      max-height: 130px;
+      overflow: auto;
+      white-space: pre-wrap;
+    }
+
+    /* ================= MODAL ================= */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 90;
+      background: rgba(3, 6, 14, 0.76);
+      backdrop-filter: blur(8px);
+      display: none;
+      place-items: center;
+      padding: 20px;
+    }
+    .modal-backdrop.open { display: grid; }
+    .modal-card {
+      width: 100%;
+      max-width: 460px;
+      background: var(--bg-card-solid);
+      border: 1px solid var(--border-gold);
+      border-radius: 20px;
+      padding: 26px;
+      box-shadow: 0 28px 70px rgba(0, 0, 0, 0.65);
+      animation: popIn 0.22s ease;
+    }
+    .modal-card h3 { font-size: 19px; font-weight: 800; color: #fff; margin-bottom: 10px; }
+    .modal-card p { font-size: 13.5px; line-height: 1.65; color: var(--text-soft); margin-bottom: 14px; }
+    .modal-diff {
+      padding: 12px 14px;
+      border-radius: 12px;
+      background: rgba(56, 189, 248, 0.08);
+      border: 1px solid rgba(56, 189, 248, 0.28);
+      font-size: 13px;
+      color: #e2e8f0;
+      margin-bottom: 20px;
+    }
+    .modal-actions {
+      display: flex;
+      justify-content: flex-end;
+      gap: 10px;
+    }
+
+    .toast {
+      position: fixed;
+      bottom: 24px;
+      right: 24px;
+      z-index: 100;
+      padding: 12px 18px;
+      border-radius: 12px;
+      background: rgba(15, 23, 42, 0.95);
+      border: 1px solid var(--border-gold);
+      color: #fff;
+      font-size: 13px;
+      font-weight: 600;
+      box-shadow: var(--shadow);
+      opacity: 0;
+      transform: translateY(10px);
+      pointer-events: none;
+      transition: all 0.25s ease;
+    }
+    .toast.show { opacity: 1; transform: translateY(0); }
+
+    @media (max-width: 1040px) {
+      .studio-grid { grid-template-columns: 1fr; }
+      .agent-rail { grid-template-columns: repeat(2, 1fr); }
+      .tier-grid { grid-template-columns: 1fr; }
+      .demo-grid { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- ================= NAVBAR ================= -->
+  <header class="navbar">
+    <div class="brand" id="brandHomeBtn">
+      <div class="brand-icon">🎹</div>
+      <div class="brand-text">
+        <h1>AI Music to Piano</h1>
+        <span data-i18n="brand_sub">AI 主旋律提取 × 钢琴重谱工坊</span>
+      </div>
+    </div>
+    <div class="nav-right">
+      <a href="/slides" class="status-pill" style="text-decoration:none; color:#fde68a; border-color:rgba(245,196,81,0.38);">
+        <span>📊</span>
+        <span data-i18n="nav_slides">演讲 Slide</span>
+      </a>
+      <div class="status-pill" id="healthPill">
+        <span class="status-dot" id="healthDot"></span>
+        <span id="healthText" data-i18n="status_connecting">引擎连接中...</span>
+      </div>
+      <div class="lang-switcher" role="group" aria-label="Language">
+        <button class="lang-btn active" data-lang="zh">中文</button>
+        <button class="lang-btn" data-lang="en">EN</button>
+        <button class="lang-btn" data-lang="ja">日本語</button>
+      </div>
+    </div>
+  </header>
+
+  <!-- ================= ACT 1: UPLOAD PAGE ================= -->
+  <main id="viewUpload" class="view active">
+    <div class="upload-shell">
+      <div class="hero">
+        <div class="hero-eyebrow">✦ <span data-i18n="hero_eyebrow">提取原曲主旋律 · 钢琴教授联合多智能体重谱</span></div>
+        <h2 data-i18n="hero_title">让每一首音乐，重生为动听的钢琴独奏谱</h2>
+        <p data-i18n="hero_desc">上传任意歌曲，AI 自动听辨并提取清晰歌唱主旋律，由多智能体与钢琴教授为您重新谱曲配和声，打造入门、简单、高阶三版真正好听的钢琴演奏谱。</p>
+      </div>
+
+      <section class="upload-card">
+        <div class="dropzone" id="dropzone">
+          <input type="file" id="audioFileInput" accept=".mp3,.wav,.m4a,.flac,.ogg,audio/*" hidden />
+          <div class="drop-icon">🎵</div>
+          <h3 data-i18n="drop_title">拖放音频文件到这里，或点击选择音乐</h3>
+          <p data-i18n="drop_hint">支持 MP3 / WAV / M4A / FLAC · 自动识别调性、节拍并提取原曲主旋律</p>
+          <div id="selectedFilePill" class="file-pill" style="display:none;"></div>
+        </div>
+
+        <div class="section-label">🎹 <span data-i18n="choose_tier">选择钢琴演奏版本</span></div>
+        <div class="tier-grid" id="uploadTierGrid">
+          <button class="tier-card" data-tier="1" type="button">
+            <div class="tier-top">
+              <span>🌱</span>
+              <span class="tier-badge">Tier 1</span>
+            </div>
+            <h4 data-i18n="tier_1_name">入门演奏</h4>
+            <p data-i18n="tier_1_desc">纯净单音歌唱主旋律 + 温暖根音/五度长音低音，零基础也能立刻弹出优美琴声。</p>
+          </button>
+          <button class="tier-card selected" data-tier="2" type="button">
+            <div class="tier-top">
+              <span>✨</span>
+              <span class="tier-badge">Tier 2</span>
+            </div>
+            <h4 data-i18n="tier_2_name">简单演奏</h4>
+            <p data-i18n="tier_2_desc">主旋律搭配柔和三度/六度双音 + 流行抒情分解琶音，轻松上手又饱满动人。</p>
+          </button>
+          <button class="tier-card" data-tier="3" type="button">
+            <div class="tier-top">
+              <span>🎼</span>
+              <span class="tier-badge">Tier 3</span>
+            </div>
+            <h4 data-i18n="tier_3_name">高阶演奏</h4>
+            <p data-i18n="tier_3_desc">音乐会级三声部和弦、副歌高潮八度齐奏 + 跨八度浪漫琶音，展现宏大独奏张力。</p>
+          </button>
+        </div>
+
+        <div class="options-row">
+          <div class="opt-group">
+            <label class="opt-chip">
+              <span data-i18n="opt_engine">听音引擎</span>
+              <select id="engineSelect">
+                <option value="bytedance_piano" data-i18n="eng_bytedance">ByteDance 高精度钢琴</option>
+                <option value="basic_pitch" data-i18n="eng_basic">Basic Pitch 极速通用</option>
+              </select>
+            </label>
+            <label class="opt-chip">
+              <span data-i18n="opt_scope">谱曲范围</span>
+              <select id="scopeSelect">
+                <option value="preview" data-i18n="scope_preview">45秒快速预览</option>
+                <option value="full" data-i18n="scope_full">全曲完整重谱</option>
+              </select>
+            </label>
+            <label class="opt-chip" style="cursor:pointer;">
+              <input type="checkbox" id="demucsToggle" />
+              <span data-i18n="opt_demucs">人声/伴奏分离 (Demucs)</span>
+            </label>
+          </div>
+          <button class="btn-primary" id="startComposeBtn" disabled>
+            <span>✨</span>
+            <span data-i18n="btn_start">开始 AI 钢琴重谱</span>
+          </button>
+        </div>
+      </section>
+
+      <section class="demos-section">
+        <div class="section-label">🎧 <span data-i18n="demo_section">或立即试听示范曲 · 体验完整 5-Agent 实时重谱流程</span></div>
+        <div class="demo-grid" id="demoGrid"></div>
+      </section>
+    </div>
+  </main>
+
+  <!-- ================= ACT 2: 5-AGENT ANIMATION THEATER ================= -->
+  <section id="viewTheater" class="view">
+    <div class="theater-shell">
+      <div class="theater-header">
+        <h2 id="theaterTitle" data-i18n="theater_title">多智能体正在为您重新谱曲</h2>
+        <p id="theaterSub" data-i18n="theater_sub">从主旋律提取、和声构思、钢琴织体编排到钢琴教授终审润色</p>
+      </div>
+
+      <div class="theater-stage">
+        <div class="stage-top">
+          <div class="stage-agent-badge">
+            <span class="pulse-dot"></span>
+            <span id="activeAgentTitle">Melody Extractor</span>
+          </div>
+          <div class="stage-timer" id="theaterTimer">00.0s</div>
+        </div>
+        <div class="theater-audio-bar" id="theaterAudioBar">
+          <div class="ta-left">
+            <span class="ta-eq" id="taEq"><i></i><i></i><i></i></span>
+            <div class="ta-track-meta">
+              <div class="ta-track-title" id="taTrackTitle">🎧 —</div>
+              <div class="ta-progress-row">
+                <div class="ta-progress-track"><div class="ta-progress-fill" id="taProgressFill"></div></div>
+                <span class="ta-time" id="taTimeText">00:00 / 00:00</span>
+              </div>
+            </div>
+          </div>
+          <div class="ta-controls">
+            <button class="ta-btn" id="taPlayPauseBtn" type="button">⏸</button>
+            <button class="ta-btn" id="taMuteBtn" type="button">🔊</button>
+            <input class="ta-vol" id="taVolSlider" type="range" min="0" max="1" step="0.05" value="0.65" />
+          </div>
+        </div>
+        <div class="theater-canvas-wrap">
+          <canvas id="theaterCanvas"></canvas>
+        </div>
+        <div class="stage-caption">
+          <span id="activeAgentCaption" data-i18n="stage_init">正在启动重谱流水线...</span>
+          <span class="stage-detail-text" id="activeAgentDetail"></span>
+        </div>
+        <div class="neo4j-theater-panel" id="neo4jTheaterPanel">
+          <div class="nt-col">
+            <h5>📥 <span data-i18n="neo4j_theater_collected">Neo4j 本次收集的曲目数据</span></h5>
+            <div class="nt-chips" id="ntCollectedChips"></div>
+          </div>
+          <div class="nt-col">
+            <h5>🔗 <span data-i18n="neo4j_theater_relations">图谱实时关联的节点与关系</span></h5>
+            <div class="nt-rel-list" id="ntRelationsList"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="agent-rail" id="agentRail"></div>
+    </div>
+  </section>
+
+  <!-- ================= ACT 3: CONCERT STUDIO ================= -->
+  <section id="viewStudio" class="view">
+    <div class="studio-shell">
+      <!-- Top Parameter & Dirty-State Re-compose Bar -->
+      <div class="param-bar">
+        <div class="song-meta">
+          <button class="btn-secondary" id="backToUploadBtn" type="button">← <span data-i18n="btn_new_song">换一首歌</span></button>
+          <div class="song-title-wrap">
+            <h2 id="studioTitle">—</h2>
+            <div class="song-meta-pills" id="studioMetaPills"></div>
+          </div>
+        </div>
+
+        <div class="param-controls">
+          <div class="seg-group" id="studioTierGroup">
+            <button class="seg-btn" data-tier="1" data-i18n="tier_1_name">入门演奏</button>
+            <button class="seg-btn" data-tier="2" data-i18n="tier_2_name">简单演奏</button>
+            <button class="seg-btn" data-tier="3" data-i18n="tier_3_name">高阶演奏</button>
+          </div>
+
+          <label class="key-select-wrap" id="keySelectWrap">
+            <span data-i18n="lbl_key">演奏调性</span>
+            <select id="studioKeySelect"></select>
+          </label>
+
+          <button class="btn-recompose" id="recomposeBtn" type="button">
+            <span>🔄</span>
+            <span data-i18n="btn_recompose">重新谱曲</span>
+          </button>
+
+          <button class="btn-secondary" id="genFullSongBtn" type="button" style="display:none; border-color:rgba(245,196,81,0.45); color:var(--gold);">
+            <span>🎼</span>
+            <span data-i18n="btn_full_song">生成全曲</span>
+          </button>
+        </div>
+      </div>
+
+      <div class="studio-grid">
+        <!-- Left Main: Sheet Music + Transport + Piano -->
+        <div>
+          <div class="panel">
+            <div class="transport-bar">
+              <div class="transport-left">
+                <button class="btn-play" id="playPianoBtn" type="button">▶ <span data-i18n="btn_play">演奏钢琴谱</span></button>
+                <button class="btn-secondary" id="stopPianoBtn" type="button">⏹ <span data-i18n="btn_stop">停止</span></button>
+                <button class="btn-secondary" id="playOrigAudioBtn" type="button" style="display:none;">🎧 <span data-i18n="btn_orig_audio">听原曲对比</span></button>
+                <span class="measure-readout" id="measureReadout">M1 / —</span>
+              </div>
+              <div class="transport-right">
+                <label class="speed-control">
+                  <span data-i18n="lbl_speed">速度</span>
+                  <input type="range" id="speedSlider" min="0.7" max="1.3" step="0.05" value="1.0" />
+                  <span id="speedVal">1.00×</span>
+                </label>
+                <button class="btn-secondary" id="exportXmlBtn" type="button">⬇ MusicXML</button>
+                <button class="btn-secondary" id="exportMidiBtn" type="button">⬇ MIDI</button>
+              </div>
+            </div>
+
+            <div class="score-paper">
+              <div id="osmdContainer"></div>
+            </div>
+
+            <div class="piano-wrap">
+              <div class="piano-legend">
+                <span data-i18n="piano_hint">点击琴键可试音 · 播放时实时高亮左右手音符</span>
+                <div class="legend-dots">
+                  <span class="ldot"><i style="background:#f5c451"></i><span data-i18n="legend_rh">右手主旋律 / 和弦</span></span>
+                  <span class="ldot"><i style="background:#38bdf8"></i><span data-i18n="legend_lh">左手伴奏琶音</span></span>
+                </div>
+              </div>
+              <div class="piano-keys" id="pianoKeys"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Right Intelligence: Piano Professor + Live Neo4j Harmony Coach -->
+        <div>
+          <!-- Piano Professor Card -->
+          <div class="panel">
+            <div class="card-head">
+              <h3>👨‍🏫 <span data-i18n="prof_title">钢琴教授审谱润色</span></h3>
+              <span class="badge-soft" id="fidelityBadge">100%</span>
+            </div>
+            <div class="prof-summary" id="profSummary">—</div>
+            <ul class="prof-list" id="profList"></ul>
+          </div>
+
+          <!-- Live Playback-Synced Neo4j Harmony Coach -->
+          <div class="panel">
+            <div class="card-head">
+              <h3>🕸️ <span data-i18n="neo4j_title">Neo4j 实时和声与织体联动</span></h3>
+              <span class="badge-soft" id="neo4jLiveBadge">Neo4j</span>
+            </div>
+
+            <div class="neo4j-why-strip" id="neo4jWhyStrip"></div>
+
+            <div class="harmony-banner">
+              <div class="chord-box">
+                <div class="lbl" data-i18n="lbl_now_chord">当前和弦</div>
+                <div class="val" id="liveChordNow">—</div>
+                <div class="sub" id="liveChordFunc">—</div>
+              </div>
+              <div class="arrow-beam">➔</div>
+              <div class="chord-box next">
+                <div class="lbl" data-i18n="lbl_next_chord">下一和弦预告</div>
+                <div class="val" id="liveChordNext">—</div>
+                <div class="sub" id="liveSectionNow">—</div>
+              </div>
+            </div>
+
+            <div class="neo4j-canvas-wrap" title="Click any chord node to audition">
+              <canvas id="neo4jCanvas"></canvas>
+            </div>
+
+            <div class="pattern-strip">
+              <div class="pattern-info">
+                <h4 id="livePatternName">—</h4>
+                <span id="liveTechniqueName">—</span>
+              </div>
+              <div class="beat-dots" id="beatDots">
+                <span class="bdot"></span>
+                <span class="bdot"></span>
+                <span class="bdot"></span>
+                <span class="bdot"></span>
+              </div>
+            </div>
+
+            <div class="key-advice-box" id="keyAdviceBox" style="display:none;">
+              <span id="keyAdviceText"></span>
+              <button class="key-advice-btn" id="applyEasyKeyBtn" type="button"></button>
+            </div>
+          </div>
+
+          <!-- Collapsible Tech Drawer -->
+          <div class="panel">
+            <button class="drawer-toggle" id="techDrawerToggle" type="button">
+              <span>⚙️ <span data-i18n="tech_drawer">查看多智能体日志与 Neo4j Cypher 查询</span></span>
+              <span id="drawerArrow">▾</span>
+            </button>
+            <div class="drawer-body" id="techDrawerBody">
+              <div id="agentTraceList"></div>
+              <div class="cypher-box" id="cypherLogBox"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= CONFIRMATION MODAL ================= -->
+  <div class="modal-backdrop" id="confirmModal">
+    <div class="modal-card">
+      <h3 data-i18n="modal_title">确认重新谱曲？</h3>
+      <p data-i18n="modal_desc">重新谱曲将调用多智能体与钢琴教授，按照新参数重新编排左右手织体与和声润色，通常需要等待约 5–15 秒。</p>
+      <div class="modal-diff" id="modalDiffSummary"></div>
+      <div class="modal-actions">
+        <button class="btn-secondary" id="modalCancelBtn" type="button" data-i18n="btn_cancel">取消</button>
+        <button class="btn-primary" id="modalConfirmBtn" type="button" data-i18n="btn_confirm_recompose">确认并重新谱曲</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+  <audio id="origAudioEl" hidden></audio>
+
+<script>
+(() => {
+  /* =====================================================================
+     1. FULL TRILINGUAL I18N DICTIONARY (ZH / EN / JA)
+     ===================================================================== */
+  const I18N = {
+    zh: {
+      brand_sub: "AI 主旋律提取 × 钢琴重谱工坊",
+      nav_slides: "演讲 Slide",
+      status_connecting: "引擎连接中...",
+      status_ready: "Neo4j 与 AI 编曲就绪",
+      status_fallback: "AI 编曲就绪 (本地图谱模式)",
+      hero_eyebrow: "提取原曲主旋律 · 钢琴教授联合多智能体重谱",
+      hero_title: "让每一首音乐，重生为动听的钢琴独奏谱",
+      hero_desc: "上传任意歌曲，AI 自动听辨并提取清晰歌唱主旋律，由多智能体与钢琴教授为您重新谱曲配和声，打造入门、简单、高阶三版真正好听的钢琴演奏谱。",
+      drop_title: "拖放音频文件到这里，或点击选择音乐",
+      drop_hint: "支持 MP3 / WAV / M4A / FLAC · 自动识别调性、节拍并提取原曲主旋律",
+      choose_tier: "选择钢琴演奏版本",
+      tier_1_name: "入门演奏",
+      tier_1_desc: "纯净单音歌唱主旋律 + 温暖根音/五度长音低音，零基础也能立刻弹出优美琴声。",
+      tier_2_name: "简单演奏",
+      tier_2_desc: "主旋律搭配柔和三度/六度双音 + 流行抒情分解琶音，轻松上手又饱满动人。",
+      tier_3_name: "高阶演奏",
+      tier_3_desc: "音乐会级三声部和弦、副歌高潮八度齐奏 + 跨八度浪漫琶音，展现宏大独奏张力。",
+      opt_engine: "听音引擎",
+      eng_bytedance: "ByteDance 高精度钢琴",
+      eng_basic: "Basic Pitch 极速通用",
+      opt_scope: "谱曲范围",
+      scope_preview: "45秒快速预览",
+      scope_full: "全曲完整重谱",
+      opt_demucs: "人声/伴奏分离 (Demucs)",
+      btn_start: "开始 AI 钢琴重谱",
+      demo_section: "或立即试听示范曲 · 体验完整 5-Agent 实时重谱流程",
+      demo_try: "体验重谱 →",
+      theater_title: "多智能体正在为您重新谱曲",
+      theater_sub: "从主旋律提取、和声构思、钢琴织体编排到钢琴教授终审润色",
+      ta_playing_prefix: "正在同步聆听原曲（动画随实时音浪律动）：",
+      ta_paused_prefix: "原曲已暂停：",
+      stage_init: "正在启动多智能体重谱流水线...",
+      state_pending: "待命",
+      state_active: "创作中",
+      state_done: "完成",
+      btn_new_song: "换一首歌",
+      lbl_key: "演奏调性",
+      btn_recompose: "重新谱曲",
+      btn_full_song: "生成全曲",
+      btn_play: "演奏钢琴谱",
+      btn_pause: "暂停演奏",
+      btn_resume: "继续演奏",
+      btn_stop: "停止",
+      neo4j_theater_collected: "Neo4j 本次收集的曲目数据",
+      neo4j_theater_relations: "图谱实时关联的节点与关系",
+      neo4j_why_fmt: (songs, nodes) => `Neo4j 作用：① 编曲期按调性与难度检索可弹织体并校验指距；② 播放期实时预告下一和弦走向（点击圆点试听）；③ 沉淀跨曲目和声图谱（已入库 ${songs} 首曲目 · ${nodes} 个节点）。`,
+      btn_orig_audio: "听原曲对比",
+      btn_orig_stop: "停止原曲",
+      lbl_speed: "速度",
+      piano_hint: "点击琴键可试音 · 播放时实时高亮左右手音符",
+      legend_rh: "右手主旋律 / 和弦",
+      legend_lh: "左手伴奏琶音",
+      prof_title: "钢琴教授审谱润色",
+      neo4j_title: "Neo4j 实时和声与织体联动",
+      lbl_now_chord: "当前和弦",
+      lbl_next_chord: "下一和弦预告",
+      lbl_end_piece: "乐曲终结",
+      tech_drawer: "查看多智能体日志与 Neo4j Cypher 查询",
+      modal_title: "确认重新谱曲？",
+      modal_desc: "重新谱曲将调用多智能体与钢琴教授，按照新参数重新编排左右手织体与和声润色，通常需要等待约 5–15 秒。",
+      btn_cancel: "取消",
+      btn_confirm_recompose: "确认并重新谱曲",
+      modal_diff_fmt: (tOld, tNew, kOld, kNew) => `演奏版本：${tOld} → ${tNew} ｜ 演奏调性：${kOld} → ${kNew}`,
+      full_modal_title: "确认生成全曲钢琴谱？",
+      full_modal_desc: "全曲重谱将完整听辨整首歌曲并分段调用多智能体与钢琴教授润色，通常需要等待约 20–45 秒。",
+      full_modal_diff: (sec) => `将从 45s 快速预览升级为完整全曲（总时长约 ${Math.round(sec)} 秒）`,
+      btn_confirm_full: "确认生成全曲",
+      fidelity_lbl: (p) => `主旋律契合 ${p}%`,
+      bars_unit: (n) => `${n} 小节`,
+      preview_tag: "45s 预览",
+      full_tag: "全曲完整版",
+      key_advice_fmt: (origK, recK, saved) => saved > 0
+        ? `Neo4j 调性建议：原调 ${origK} 有较多黑键，切换 ${recK} 可立省 ${saved} 个升降号`
+        : `Neo4j 调性建议：当前 ${origK} 已很友好，也可尝试 ${recK} 音色`,
+      btn_select_key: (k) => `选为 ${k}`,
+      toast_audition: (c) => `试听和弦：${c}`,
+      toast_loaded: "钢琴重谱已完成，点击播放欣赏！",
+      toast_err: (m) => `处理失败：${m}`,
+      prof_metrics_fmt: (m) => {
+        const lines = [];
+        if (m.chord_fixes > 0) lines.push(`优化 ${m.chord_fixes} 处和声进行与终止式，让主旋律与伴奏完美协和`);
+        if (m.dissonances_fixed > 0) lines.push(`消除 ${m.dissonances_fixed} 处潜在小二度/七度撞音，保证和弦纯净透亮`);
+        if (m.spans_fixed > 0) lines.push(`整理 ${m.spans_fixed} 处宽距指法跨度，确保自然舒适可弹`);
+        if (m.voicings_polished > 0) lines.push(`润色 ${m.voicings_polished} 处右手和弦与八度声部，突出主旋律歌唱性`);
+        if (m.legato_smoothed > 0) lines.push(`平滑 ${m.legato_smoothed} 处短休止呼吸点，增强连奏 (Legato) 线条`);
+        return lines;
+      },
+      prof_summary_fmt: (tierName, bars, fid) => `钢琴教授审修通过：已为您打磨【${tierName}】共 ${bars} 小节，和声协和流畅、歌唱性强（旋律契合 ${fid}%）。`,
+      agents: [
+        { id: "melody_extractor", icon: "🎧", name: "主旋律提取", role: "听辨原曲 · 提取清晰歌唱主旋律与调性", caption: "正在从原曲频谱中剥离纯净歌唱主旋律线..." },
+        { id: "harmony_composer", icon: "🎼", name: "和声重编", role: "构思钢琴和声进行与段落呼吸", caption: "正在围绕主旋律构思动人的钢琴和声走向..." },
+        { id: "piano_arranger", icon: "🎹", name: "钢琴编曲", role: "匹配 Neo4j 织体 · 谱写双手层次", caption: "正在按所选版本编排左右手钢琴织体与和弦..." },
+        { id: "piano_professor", icon: "👨‍🏫", name: "钢琴教授", role: "学院级审谱 · 消除撞音与连奏润色", caption: "钢琴教授正在逐小节核验和声协和度与演奏手感..." },
+        { id: "staff_compiler", icon: "✨", name: "大谱表排版", role: "生成标准五线谱与音乐会钢琴音源", caption: "正在排版双行钢琴五线谱与踏板延音动态..." },
+      ],
+      roman_fn: {
+        "i": "主和弦 · 情感归宿", "I": "主和弦 · 稳定明亮", "ii": "二级 · 柔和推进", "ii°": "过渡 · 推进",
+        "iii": "三级 · 细腻过渡", "III": "关系大调 · 开阔", "iv": "下属 · 抒情推进", "IV": "下属 · 温暖开阔",
+        "V": "属和弦 · 强烈归向", "v": "小属 · 柔和过渡", "vi": "关系小调 · 深情", "VI": "六级 · 温暖铺垫",
+        "VII": "七级 · 流行推进", "vii°": "导和弦 · 张力引导", "Alt": "色彩变化和弦"
+      },
+      patterns: {
+        "L1_ROOT_WHOLE": { name: "入门温暖长音根音", tech: "单音平稳移位" },
+        "L1_ROOT_FIFTH_HALF": { name: "入门根音五度二分", tech: "单音平稳移位" },
+        "L2_BALLAD_ARPEGGIO": { name: "抒情四分分解琶音", tech: "八度分解和弦" },
+        "L2_BALLAD_FLOW": { name: "抒情流水 1-5-8 波浪", tech: "八度分解和弦" },
+        "L2_POP_158": { name: "流行 1-5-8-10 抒情型", tech: "八度分解和弦" },
+        "L2_ALBERTI_BASS": { name: "轻快流行分解低音", tech: "八度分解和弦" },
+        "L3_CONCERT_WAVE": { name: "音乐会十度浪漫波浪", tech: "跨八度浪漫琶音" },
+        "L3_WIDE_ARPEGGIO": { name: "高阶跨八度宏大琶音", tech: "跨八度浪漫琶音" },
+        "L3_SYNCOPATED_POP": { name: "高阶现代切分律动", tech: "现代切分律动" }
+      }
+    },
+    en: {
+      brand_sub: "Melody Extraction × AI Piano Re-Composition",
+      nav_slides: "Pitch Slides",
+      status_connecting: "Connecting engines...",
+      status_ready: "Neo4j & AI Composer Ready",
+      status_fallback: "AI Composer Ready (Local Graph)",
+      hero_eyebrow: "True Melody Extraction · Multi-Agent & Piano Professor Re-Composition",
+      hero_title: "Turn Any Song Into a Truly Musical Solo Piano Score",
+      hero_desc: "Upload any track. Our AI listens and extracts the clean singing melody, then our Multi-Agent team & Piano Professor re-compose lush harmony and idiomatic accompaniment across Beginner, Easy, and Concert tiers.",
+      drop_title: "Drop your audio file here, or click to browse",
+      drop_hint: "Supports MP3 / WAV / M4A / FLAC · Auto detects key, tempo & clean main melody",
+      choose_tier: "Choose Piano Performance Tier",
+      tier_1_name: "Beginner",
+      tier_1_desc: "Pure singing single-note melody with warm sustained root/fifth bass. Play beautifully on day one.",
+      tier_2_name: "Easy",
+      tier_2_desc: "Singing melody enriched with gentle 3rd/6th dyads and flowing ballad arpeggios. Approachable yet lush.",
+      tier_3_name: "Concert",
+      tier_3_desc: "Concert-grade 3-note voicings, soaring chorus octaves, and sweeping romantic 10th arpeggios.",
+      opt_engine: "Listening Engine",
+      eng_bytedance: "ByteDance High-Res Piano",
+      eng_basic: "Basic Pitch Fast Universal",
+      opt_scope: "Length",
+      scope_preview: "45s Fast Preview",
+      scope_full: "Full Song Re-Compose",
+      opt_demucs: "Vocal/Stem Split (Demucs)",
+      btn_start: "Start AI Piano Re-Composition",
+      demo_section: "Or try a curated demo · Watch the 5-Agent re-composition live",
+      demo_try: "Re-compose →",
+      theater_title: "AI Agents Are Re-Composing Your Piano Piece",
+      theater_sub: "From melody extraction & harmony composition to Neo4j piano arranging and Piano Professor polish",
+      ta_playing_prefix: "Playing your track live (visuals dance to real audio): ",
+      ta_paused_prefix: "Track paused: ",
+      stage_init: "Initializing 5-Agent re-composition studio...",
+      state_pending: "Queued",
+      state_active: "Composing",
+      state_done: "Done",
+      btn_new_song: "New Song",
+      lbl_key: "Key",
+      btn_recompose: "Re-compose",
+      btn_full_song: "Full Song",
+      btn_play: "Play Piano",
+      btn_pause: "Pause",
+      btn_resume: "Resume",
+      btn_stop: "Stop",
+      neo4j_theater_collected: "Song Data Collected for Neo4j",
+      neo4j_theater_relations: "Live Neo4j Graph Relations Matched",
+      neo4j_why_fmt: (songs, nodes) => `Why Neo4j: ① Retrieves playable tier patterns & key-reduction paths during arranging; ② Predicts next chords live while playing (click nodes to audition); ③ Persists cross-song harmony graph (${songs} songs · ${nodes} nodes).`,
+      btn_orig_audio: "Compare Original",
+      btn_orig_stop: "Stop Original",
+      lbl_speed: "Tempo",
+      piano_hint: "Click any key to audition · Highlights RH melody & LH accompaniment live",
+      legend_rh: "Right Hand Melody / Chords",
+      legend_lh: "Left Hand Arpeggio",
+      prof_title: "Piano Professor Master Polish",
+      neo4j_title: "Neo4j Live Harmony & Pattern Coach",
+      lbl_now_chord: "Active Chord",
+      lbl_next_chord: "Next Chord",
+      lbl_end_piece: "Final Cadence",
+      tech_drawer: "Inspect Multi-Agent Trace & Neo4j Cypher Log",
+      modal_title: "Re-compose With New Settings?",
+      modal_desc: "Re-composing invokes our Multi-Agent arrangers and Piano Professor to re-craft both hands and harmonic voicings. Please allow ~5–15 seconds.",
+      btn_cancel: "Cancel",
+      btn_confirm_recompose: "Confirm & Re-compose",
+      modal_diff_fmt: (tOld, tNew, kOld, kNew) => `Tier: ${tOld} → ${tNew}  |  Key: ${kOld} → ${kNew}`,
+      full_modal_title: "Generate Full-Song Piano Score?",
+      full_modal_desc: "Full-song re-composition extracts the complete melody and arranges every phrase with Piano Professor polish. Please allow ~20–45 seconds.",
+      full_modal_diff: (sec) => `Upgrading from 45s preview to full track (~${Math.round(sec)}s total)`,
+      btn_confirm_full: "Generate Full Song",
+      fidelity_lbl: (p) => `Melody Match ${p}%`,
+      bars_unit: (n) => `${n} Bars`,
+      preview_tag: "45s Preview",
+      full_tag: "Full Song",
+      key_advice_fmt: (origK, recK, saved) => saved > 0
+        ? `Neo4j Key Tip: ${origK} has extra black keys — switch to ${recK} to save ${saved} accidentals`
+        : `Neo4j Key Tip: ${origK} is already friendly, or try ${recK} for a fresh color`,
+      btn_select_key: (k) => `Use ${k}`,
+      toast_audition: (c) => `Auditioning chord: ${c}`,
+      toast_loaded: "Re-composition ready — press Play to listen!",
+      toast_err: (m) => `Error: ${m}`,
+      prof_metrics_fmt: (m) => {
+        const lines = [];
+        if (m.chord_fixes > 0) lines.push(`Refined ${m.chord_fixes} harmonic progressions & cadences to lock seamlessly with the melody`);
+        if (m.dissonances_fixed > 0) lines.push(`Removed ${m.dissonances_fixed} minor-2nd/7th clashes for crystal-clear voicings`);
+        if (m.spans_fixed > 0) lines.push(`Adjusted ${m.spans_fixed} wide stretches into comfortable playable hand spans`);
+        if (m.voicings_polished > 0) lines.push(`Sculpted ${m.voicings_polished} right-hand chords & octaves so the topline sings clearly`);
+        if (m.legato_smoothed > 0) lines.push(`Smoothed ${m.legato_smoothed} choppy micro-rests into flowing legato phrases`);
+        return lines;
+      },
+      prof_summary_fmt: (tierName, bars, fid) => `Piano Professor Approved: Crafted ${bars} bars in ${tierName} style with consonant harmony and expressive phrasing (${fid}% melody match).`,
+      agents: [
+        { id: "melody_extractor", icon: "🎧", name: "Melody Extractor", role: "Listens & isolates clean singing melody + key", caption: "Isolating the pure singing melody line from audio spectrum..." },
+        { id: "harmony_composer", icon: "🎼", name: "Harmony Composer", role: "Composes cohesive chord arcs & sections", caption: "Composing emotionally resonant piano chord progressions..." },
+        { id: "piano_arranger", icon: "🎹", name: "Piano Arranger", role: "Neo4j pattern textures & 2-hand voicings", caption: "Weaving tier-tailored RH voicings and LH Neo4j arpeggios..." },
+        { id: "piano_professor", icon: "👨‍🏫", name: "Piano Professor", role: "Conservatory consonance, span & legato polish", caption: "Auditing harmony, hand comfort, and concert expression..." },
+        { id: "staff_compiler", icon: "✨", name: "Staff Compiler", role: "Grand Staff engraving & concert audio", caption: "Engraving Grand Staff MusicXML & concert pedal dynamics..." },
+      ],
+      roman_fn: {
+        "i": "Tonic · Emotional Home", "I": "Tonic · Bright Home", "ii": "Supertonic · Gentle Lift", "ii°": "Passing · Tension",
+        "iii": "Mediant · Delicate", "III": "Relative Major · Open", "iv": "Subdominant · Lyrical", "IV": "Subdominant · Warm",
+        "V": "Dominant · Resolution Pull", "v": "Minor Dom · Soft Flow", "vi": "Relative Minor · Expressive", "VI": "Submediant · Warm Pad",
+        "VII": "Subtonic · Pop Lift", "vii°": "Leading · Tension", "Alt": "Color Chord"
+      },
+      patterns: {
+        "L1_ROOT_WHOLE": { name: "Warm Sustained Root", tech: "Steady Bass Shift" },
+        "L1_ROOT_FIFTH_HALF": { name: "Root–Fifth Half Pulse", tech: "Steady Bass Shift" },
+        "L2_BALLAD_ARPEGGIO": { name: "Lyrical Quarter Arpeggio", tech: "Octave Broken Chords" },
+        "L2_BALLAD_FLOW": { name: "Flowing 1-5-8 Wave", tech: "Octave Broken Chords" },
+        "L2_POP_158": { name: "Pop 1-5-8-10 Ballad", tech: "Octave Broken Chords" },
+        "L2_ALBERTI_BASS": { name: "Bright Pop Broken Bass", tech: "Octave Broken Chords" },
+        "L3_CONCERT_WAVE": { name: "Concert 10th Romantic Wave", tech: "Wide Romantic Arpeggio" },
+        "L3_WIDE_ARPEGGIO": { name: "Grand Sweeping Arpeggio", tech: "Wide Romantic Arpeggio" },
+        "L3_SYNCOPATED_POP": { name: "Modern Syncopated Groove", tech: "Syncopated Pop Groove" }
+      }
+    },
+    ja: {
+      brand_sub: "AI 主旋律抽出 × ピアノ再編曲スタジオ",
+      nav_slides: "プレゼン資料",
+      status_connecting: "エンジン接続中...",
+      status_ready: "Neo4j・AI 編曲準備完了",
+      status_fallback: "AI 編曲準備完了 (ローカルグラフ)",
+      hero_eyebrow: "原曲メロディ抽出 ・ ピアノ教授×マルチエージェント再作曲",
+      hero_title: "あらゆる音楽を、美しく響くピアノ独奏譜へ再作曲",
+      hero_desc: "曲をアップロードするだけで AI が歌うような主旋律を抽出し、マルチエージェントとピアノ教授が豊かな和声と伴奏を再編曲。入門・かんたん・上級の3バージョンを生成します。",
+      drop_title: "音声ファイルをここにドロップ、またはクリックして選択",
+      drop_hint: "MP3 / WAV / M4A / FLAC 対応 ・ 調性・テンポ・主旋律を自動解析",
+      choose_tier: "ピアノ演奏バージョンを選択",
+      tier_1_name: "入門演奏",
+      tier_1_desc: "澄んだ単音メロディ＋温かなルート・5度の伴奏。初心者でも初日から美しく弾けます。",
+      tier_2_name: "かんたん演奏",
+      tier_2_desc: "メロディに柔らかな3度・6度の和音を添え、流れるバラード・アルペジオで豊かに響かせます。",
+      tier_3_name: "上級演奏",
+      tier_3_desc: "コンサート仕様の3声和音・サビのオクターブ奏法・雄大な10度アルペジオで華麗に表現。",
+      opt_engine: "聴音エンジン",
+      eng_bytedance: "ByteDance 高精度ピアノ",
+      eng_basic: "Basic Pitch 高速汎用",
+      opt_scope: "生成範囲",
+      scope_preview: "45秒クイック試聴",
+      scope_full: "フル楽曲を再編曲",
+      opt_demucs: "ボーカル/伴奏分離 (Demucs)",
+      btn_start: "AI ピアノ再編曲を開始",
+      demo_section: "またはデモ曲ですぐ体験 ・ 5-Agent 再編曲ライブ",
+      demo_try: "再編曲を体験 →",
+      theater_title: "マルチエージェントがピアノ譜を再作曲しています",
+      theater_sub: "主旋律抽出・和声構成・Neo4j 伴奏設計からピアノ教授の最終監修まで",
+      ta_playing_prefix: "原曲をリアルタイム再生中（映像が音に連動）：",
+      ta_paused_prefix: "原曲を一時停止中：",
+      stage_init: "5-Agent 再編曲パイプラインを起動中...",
+      state_pending: "待機中",
+      state_active: "制作中",
+      state_done: "完了",
+      btn_new_song: "別の曲を選ぶ",
+      lbl_key: "演奏キー",
+      btn_recompose: "再編曲する",
+      btn_full_song: "フル楽曲を生成",
+      btn_play: "ピアノを再生",
+      btn_pause: "一時停止",
+      btn_resume: "再開",
+      btn_stop: "停止",
+      neo4j_theater_collected: "Neo4j へ収集した楽曲データ",
+      neo4j_theater_relations: "リアルタイム関連付けノード・関係",
+      neo4j_why_fmt: (songs, nodes) => `Neo4j の役割：① 編曲時に調・難易度別の伴奏型と移調経路を検索；② 再生中に次のコードを予告（クリックで試奏）；③ 楽曲横断の和声グラフを蓄積（${songs} 曲・${nodes} ノード）。`,
+      btn_orig_audio: "原曲を聴き比べ",
+      btn_orig_stop: "原曲を停止",
+      lbl_speed: "テンポ",
+      piano_hint: "鍵盤クリックで試奏可能 ・ 再生中に右手/左手をリアルタイム点灯",
+      legend_rh: "右手 メロディ・和音",
+      legend_lh: "左手 アルペジオ伴奏",
+      prof_title: "ピアノ教授 音楽監修レポート",
+      neo4j_title: "Neo4j リアルタイム和声＆伴奏ガイド",
+      lbl_now_chord: "現在のコード",
+      lbl_next_chord: "次のコード予告",
+      lbl_end_piece: "終止",
+      tech_drawer: "エージェント実行ログと Neo4j Cypher を表示",
+      modal_title: "新しい設定で再編曲しますか？",
+      modal_desc: "マルチエージェントとピアノ教授が両手の伴奏・和声を最初から再構成します。完了まで約 5〜15 秒ほどお待ちください。",
+      btn_cancel: "キャンセル",
+      btn_confirm_recompose: "確認して再編曲",
+      modal_diff_fmt: (tOld, tNew, kOld, kNew) => `バージョン：${tOld} → ${tNew} ｜ キー：${kOld} → ${kNew}`,
+      full_modal_title: "フル楽曲のピアノ譜を生成しますか？",
+      full_modal_desc: "楽曲全体の主旋律を抽出し、全小節をピアノ教授が監修・再編曲します。約 20〜45 秒ほどかかります。",
+      full_modal_diff: (sec) => `45秒プレビューからフル楽曲（約 ${Math.round(sec)} 秒）へアップグレード`,
+      btn_confirm_full: "フル楽曲を生成",
+      fidelity_lbl: (p) => `主旋律一致 ${p}%`,
+      bars_unit: (n) => `${n} 小節`,
+      preview_tag: "45秒プレビュー",
+      full_tag: "フル楽曲版",
+      key_advice_fmt: (origK, recK, saved) => saved > 0
+        ? `Neo4j 調性提案：原曲 ${origK} は黒鍵が多めです。${recK} にすると調号を ${saved} 個減らせます`
+        : `Neo4j 調性提案：現在の ${origK} は弾きやすい調です（${recK} もおすすめ）`,
+      btn_select_key: (k) => `${k} に設定`,
+      toast_audition: (c) => `コード試奏：${c}`,
+      toast_loaded: "ピアノ再編曲が完了しました！再生してお聴きください。",
+      toast_err: (m) => `エラー：${m}`,
+      prof_metrics_fmt: (m) => {
+        const lines = [];
+        if (m.chord_fixes > 0) lines.push(`メロディと美しく調和するよう ${m.chord_fixes} 箇所のコード進行・終止形を最適化`);
+        if (m.dissonances_fixed > 0) lines.push(`濁りの原因となる短2度・7度の衝突を ${m.dissonances_fixed} 箇所除去し澄んだ響きに`);
+        if (m.spans_fixed > 0) lines.push(`無理のない手の幅に収まるよう ${m.spans_fixed} 箇所の和音配置を調整`);
+        if (m.voicings_polished > 0) lines.push(`主旋律が歌うように ${m.voicings_polished} 箇所の右手和音・オクターブを整音`);
+        if (m.legato_smoothed > 0) lines.push(`途切れやすい小休止を ${m.legato_smoothed} 箇所滑らかなレガート表現に補整`);
+        return lines;
+      },
+      prof_summary_fmt: (tierName, bars, fid) => `ピアノ教授 監修済：【${tierName}】全 ${bars} 小節の和声と歌い回しをコンサート基準で整えました（主旋律一致 ${fid}%）。`,
+      agents: [
+        { id: "melody_extractor", icon: "🎧", name: "主旋律抽出", role: "原曲を聴き歌うメロディと調性を抽出", caption: "音源スペクトルから澄んだ主旋律ラインを抽出中..." },
+        { id: "harmony_composer", icon: "🎼", name: "和声構成", role: "ピアノ映えするコード進行と構成を設計", caption: "主旋律を彩る感動的なピアノ和声進行を構想中..." },
+        { id: "piano_arranger", icon: "🎹", name: "ピアノ編曲", role: "Neo4j 伴奏型と両手ボイシングを編曲", caption: "選択バージョンに合わせて両手の伴奏と和音を編曲中..." },
+        { id: "piano_professor", icon: "👨‍🏫", name: "ピアノ教授", role: "音大基準で響き・運指・レガートを監修", caption: "ピアノ教授が全小節の響きと弾きやすさを精査中..." },
+        { id: "staff_compiler", icon: "✨", name: "大譜表生成", role: "五线譜 MusicXML とピアノ音源を出力", caption: "美しい大譜表とペダル表現データをコンパイル中..." },
+      ],
+      roman_fn: {
+        "i": "トニック・主和音", "I": "トニック・安定", "ii": "スーパー・柔らかな進行", "ii°": "経過和音",
+        "iii": "メディアント・繊細", "III": "平行長調・広がり", "iv": "サブドミナント・抒情", "IV": "サブドミナント・温かみ",
+        "V": "ドミナント・解決感", "v": "マイナードミナント", "vi": "平行短調・叙情", "VI": "六度・温かな響き",
+        "VII": "七度・ポップ推進", "vii°": "導和音・緊張", "Alt": "色彩コード"
+      },
+      patterns: {
+        "L1_ROOT_WHOLE": { name: "入門・温かな全音符ルート", tech: "安定したベース移動" },
+        "L1_ROOT_FIFTH_HALF": { name: "入門・ルート＆5度二分", tech: "安定したベース移動" },
+        "L2_BALLAD_ARPEGGIO": { name: "抒情四分アルペジオ", tech: "オクターブ分散和音" },
+        "L2_BALLAD_FLOW": { name: "流れる 1-5-8 ウェーブ", tech: "オクターブ分散和音" },
+        "L2_POP_158": { name: "ポップ 1-5-8-10 バラード", tech: "オクターブ分散和音" },
+        "L2_ALBERTI_BASS": { name: "軽快な分散ベース", tech: "オクターブ分散和音" },
+        "L3_CONCERT_WAVE": { name: "コンサート10度ロマン波", tech: "広音域ロマン派アルペジオ" },
+        "L3_WIDE_ARPEGGIO": { name: "雄大な広域アルペジオ", tech: "広音域ロマン派アルペジオ" },
+        "L3_SYNCOPATED_POP": { name: "モダン・シンコペーション", tech: "モダン・シンコペーション" }
+      }
+    }
+  };
+
+  const ALL_KEYS = [
+    "C", "G", "F", "D", "Bb", "A", "Eb", "E", "Ab", "Db", "F#",
+    "Am", "Em", "Dm", "Bm", "Gm", "F#m", "Cm", "C#m", "Fm", "Bbm"
+  ];
+
+  /* =====================================================================
+     2. GLOBAL APPLICATION STATE
+     ===================================================================== */
+  const state = {
+    lang: localStorage.getItem("aimusic2piano_lang") || "zh",
+    selectedFile: null,
+    uploadTier: 2,
+    demos: [],
+    health: null,
+    song: null,          // AnalyzeResponse
+    pendingTier: 2,
+    pendingKey: "C",
+    modalMode: "recompose", // "recompose" | "full_song"
+    // Theater state
+    theaterRunning: false,
+    theaterStageIdx: 0,
+    theaterStartTs: 0,
+    theaterRaf: null,
+    theaterTimerInt: null,
+    // Playback state
+    isPlaying: false,
+    isPaused: false,
+    playRaf: null,
+    playStartTone: 0,
+    playTimers: [],
+    playPart: null,
+    playDurationSec: 0,
+    playSpeed: 1.0,
+    activeMeasureIdx: 1,
+    activeBeatInBar: 0,
+    activeNotesRh: new Set(),
+    activeNotesLh: new Set(),
+    origAudioUrl: null,
+    origPlaying: false,
+    theaterAudioCtx: null,
+    theaterAnalyser: null,
+    theaterFreqData: null,
+    theaterAudioConnected: false,
+    theaterFadeInt: null,
+    // Neo4j Canvas & Theater live facts
+    neo4jFacts: null,
+    neo4jNodesPos: [],
+    neo4jRaf: null,
+    // OSMD & Piano
+    osmd: null,
+    sampler: null,
+    masterGain: null,
+    samplerLoaded: false,
+  };
+
+  const t = (key, ...args) => {
+    const dict = I18N[state.lang] || I18N.zh;
+    const v = dict[key];
+    return typeof v === "function" ? v(...args) : (v ?? key);
+  };
+
+  const formatKeyLocal = (k) => {
+    if (!k) return "C";
+    const isMin = k.endsWith("m");
+    const root = isMin ? k.slice(0, -1) : k;
+    if (state.lang === "zh") return isMin ? `${root} 小调` : `${root} 大调`;
+    if (state.lang === "ja") return isMin ? `${root} マイナー` : `${root} メジャー`;
+    return isMin ? `${root} Minor` : `${root} Major`;
+  };
+
+  const tierNameLocal = (tier) => t(`tier_${tier}_name`);
+
+  const showToast = (msg) => {
+    const el = document.getElementById("toast");
+    el.textContent = msg;
+    el.classList.add("show");
+    clearTimeout(showToast._tid);
+    showToast._tid = setTimeout(() => el.classList.remove("show"), 3200);
+  };
+
+  const switchView = (name) => {
+    document.querySelectorAll(".view").forEach(v => v.classList.remove("active"));
+    const map = { upload: "viewUpload", theater: "viewTheater", studio: "viewStudio" };
+    document.getElementById(map[name]).classList.add("active");
+    if (name !== "theater") stopTheaterAnim();
+    if (name !== "studio") stopPlayback();
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  };
+
+  /* =====================================================================
+     3. LANGUAGE SWITCHER (100% LIVE RE-RENDER)
+     ===================================================================== */
+  const applyI18n = () => {
+    localStorage.setItem("aimusic2piano_lang", state.lang);
+    document.documentElement.lang = state.lang === "zh" ? "zh-CN" : state.lang;
+    document.querySelectorAll(".lang-btn").forEach(btn => {
+      btn.classList.toggle("active", btn.dataset.lang === state.lang);
+    });
+    document.querySelectorAll("[data-i18n]").forEach(el => {
+      const k = el.getAttribute("data-i18n");
+      const val = t(k);
+      if (typeof val === "string") el.textContent = val;
+    });
+    updateHealthLabel();
+    renderDemos();
+    renderAgentRail();
+    populateKeySelect();
+    if (state.song) {
+      renderStudioMeta();
+      renderProfessorCard();
+      updateLiveHarmonyBanner();
+      renderKeyAdvice();
+      updatePlayButtonLabel();
+      const stats = (state.song.graph_viz && state.song.graph_viz.stats) || {};
+      document.getElementById("neo4jWhyStrip").textContent = t(
+        "neo4j_why_fmt",
+        stats.songs_persisted || 1,
+        stats.nodes || 30
+      );
+    }
+  };
+
+  document.querySelectorAll(".lang-btn").forEach(btn => {
+    btn.addEventListener("click", () => {
+      state.lang = btn.dataset.lang;
+      applyI18n();
+    });
+  });
+
+  /* =====================================================================
+     4. HEALTH & DEMOS INIT
+     ===================================================================== */
+  const updateHealthLabel = () => {
+    const dot = document.getElementById("healthDot");
+    const txt = document.getElementById("healthText");
+    if (!state.health) {
+      txt.textContent = t("status_connecting");
+      return;
+    }
+    dot.style.background = state.health.neo4j_connected ? "#34d399" : "#f5c451";
+    txt.textContent = state.health.neo4j_connected ? t("status_ready") : t("status_fallback");
+  };
+
+  const renderDemos = () => {
+    const grid = document.getElementById("demoGrid");
+    grid.innerHTML = "";
+    state.demos.forEach(d => {
+      const card = document.createElement("button");
+      card.type = "button";
+      card.className = "demo-card";
+      card.innerHTML = `
+        <div>
+          <h4>${d.title}</h4>
+          <p>${formatKeyLocal(d.original_key)} · ${d.bpm} BPM</p>
+        </div>
+        <span class="demo-play-tag">${t("demo_try")}</span>
+      `;
+      card.addEventListener("click", () => startDemoRecompose(d.song_id, d.title));
+      grid.appendChild(card);
+    });
+  };
+
+  async function initApp() {
+    applyI18n();
+    buildVirtualPiano();
+    try {
+      const [hRes, dRes] = await Promise.all([fetch("/api/health"), fetch("/api/demos")]);
+      state.health = await hRes.json();
+      state.demos = await dRes.json();
+      updateHealthLabel();
+      renderDemos();
+    } catch (e) {
+      console.error("Init error:", e);
+    }
+  }
+
+  /* =====================================================================
+     5. ACT 1: UPLOAD & TIER SELECTION
+     ===================================================================== */
+  const dropzone = document.getElementById("dropzone");
+  const fileInput = document.getElementById("audioFileInput");
+  const filePill = document.getElementById("selectedFilePill");
+  const startBtn = document.getElementById("startComposeBtn");
+
+  const handleSelectedFile = (file) => {
+    if (!file) return;
+    state.selectedFile = file;
+    filePill.textContent = `✓ ${file.name} (${(file.size / 1024 / 1024).toFixed(2)} MB)`;
+    filePill.style.display = "inline-flex";
+    startBtn.disabled = false;
+    if (state.origAudioUrl) URL.revokeObjectURL(state.origAudioUrl);
+    state.origAudioUrl = URL.createObjectURL(file);
+    document.getElementById("origAudioEl").src = state.origAudioUrl;
+  };
+
+  dropzone.addEventListener("click", () => fileInput.click());
+  fileInput.addEventListener("change", (e) => handleSelectedFile(e.target.files[0]));
+  dropzone.addEventListener("dragover", (e) => { e.preventDefault(); dropzone.classList.add("dragover"); });
+  dropzone.addEventListener("dragleave", () => dropzone.classList.remove("dragover"));
+  dropzone.addEventListener("drop", (e) => {
+    e.preventDefault();
+    dropzone.classList.remove("dragover");
+    if (e.dataTransfer.files[0]) handleSelectedFile(e.dataTransfer.files[0]);
+  });
+
+  document.querySelectorAll("#uploadTierGrid .tier-card").forEach(card => {
+    card.addEventListener("click", () => {
+      state.uploadTier = Number(card.dataset.tier);
+      document.querySelectorAll("#uploadTierGrid .tier-card").forEach(c => c.classList.toggle("selected", c === card));
+    });
+  });
+
+  document.getElementById("brandHomeBtn").addEventListener("click", () => switchView("upload"));
+  document.getElementById("backToUploadBtn").addEventListener("click", () => switchView("upload"));
+
+  /* =====================================================================
+     6. ACT 2: 5-AGENT ANIMATION THEATER (BESPOKE HIDPI CANVAS)
+     ===================================================================== */
+  const STAGE_ORDER = ["melody_extractor", "harmony_composer", "piano_arranger", "piano_professor", "staff_compiler"];
+
+  const renderAgentRail = () => {
+    const rail = document.getElementById("agentRail");
+    const agents = I18N[state.lang].agents;
+    rail.innerHTML = "";
+    agents.forEach((ag, idx) => {
+      const cls = idx < state.theaterStageIdx ? "done" : (idx === state.theaterStageIdx ? "active" : "");
+      const stLabel = idx < state.theaterStageIdx ? t("state_done") : (idx === state.theaterStageIdx ? t("state_active") : t("state_pending"));
+      const div = document.createElement("div");
+      div.className = `agent-step-card ${cls}`;
+      div.innerHTML = `
+        <div class="step-head">
+          <span>${ag.icon}</span>
+          <span class="step-state">${stLabel}</span>
+        </div>
+        <h4>${ag.name}</h4>
+        <p>${ag.role}</p>
+      `;
+      rail.appendChild(div);
+    });
+    const cur = agents[Math.min(state.theaterStageIdx, agents.length - 1)];
+    if (cur) {
+      document.getElementById("activeAgentTitle").textContent = `${cur.icon} ${cur.name}`;
+      document.getElementById("activeAgentCaption").textContent = cur.caption;
+    }
+  };
+
+  const renderTheaterNeo4jFacts = (facts) => {
+    const panel = document.getElementById("neo4jTheaterPanel");
+    if (!facts) {
+      panel.classList.remove("visible");
+      return;
+    }
+    state.neo4jFacts = facts;
+    panel.classList.add("visible");
+    const chips = document.getElementById("ntCollectedChips");
+    const items = [
+      `Key: ${formatKeyLocal(facts.key)}`,
+      `${facts.bpm} BPM`,
+      `${t("bars_unit", facts.bars)}`,
+      ...(facts.chords || []).map(c => `Chord: ${c}`),
+      ...(facts.patterns || []).map(p => `Pattern: ${p.id}`),
+    ];
+    chips.innerHTML = items.map(x => `<span class="nt-chip">${x}</span>`).join("");
+
+    const rels = document.getElementById("ntRelationsList");
+    rels.innerHTML = (facts.relations || []).map(r => `<div class="nt-rel">${r}</div>`).join("");
+  };
+
+  const setTheaterStage = (stageKey, detailText = "", neo4jFacts = null) => {
+    const idx = STAGE_ORDER.indexOf(stageKey);
+    if (idx >= 0) state.theaterStageIdx = idx;
+    renderAgentRail();
+    if (detailText) document.getElementById("activeAgentDetail").textContent = detailText;
+    if (neo4jFacts) renderTheaterNeo4jFacts(neo4jFacts);
+  };
+
+  const fmtSecMMSS = (s) => {
+    if (!isFinite(s) || s < 0) return "00:00";
+    const m = Math.floor(s / 60);
+    const sec = Math.floor(s % 60);
+    return `${String(m).padStart(2, "0")}:${String(sec).padStart(2, "0")}`;
+  };
+
+  const ensureTheaterAudioAnalyser = () => {
+    const audioEl = document.getElementById("origAudioEl");
+    if (state.theaterAudioConnected) {
+      if (state.theaterAudioCtx && state.theaterAudioCtx.state === "suspended") {
+        state.theaterAudioCtx.resume().catch(() => {});
+      }
+      return;
+    }
+    try {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return;
+      const ctx = new AC();
+      const src = ctx.createMediaElementSource(audioEl);
+      const analyser = ctx.createAnalyser();
+      analyser.fftSize = 128;
+      analyser.smoothingTimeConstant = 0.78;
+      src.connect(analyser);
+      analyser.connect(ctx.destination);
+      state.theaterAudioCtx = ctx;
+      state.theaterAnalyser = analyser;
+      state.theaterFreqData = new Uint8Array(analyser.frequencyBinCount);
+      state.theaterAudioConnected = true;
+    } catch (e) {
+      console.warn("Audio analyser unavailable, playing directly:", e);
+    }
+  };
+
+  const updateTheaterAudioUI = () => {
+    const audioEl = document.getElementById("origAudioEl");
+    const bar = document.getElementById("theaterAudioBar");
+    if (!state.origAudioUrl) {
+      bar.classList.remove("visible");
+      return;
+    }
+    bar.classList.add("visible");
+    const fname = (state.selectedFile && state.selectedFile.name) || (state.song && state.song.title) || "Audio";
+    const isPlayingNow = !audioEl.paused && !audioEl.ended;
+    document.getElementById("taEq").classList.toggle("paused", !isPlayingNow || audioEl.muted);
+    document.getElementById("taPlayPauseBtn").textContent = isPlayingNow ? "⏸" : "▶";
+    document.getElementById("taMuteBtn").textContent = audioEl.muted || audioEl.volume === 0 ? "🔇" : "🔊";
+    document.getElementById("taTrackTitle").textContent = `🎧 ${(isPlayingNow ? t("ta_playing_prefix") : t("ta_paused_prefix"))}${fname}`;
+    const dur = audioEl.duration || 0;
+    const cur = audioEl.currentTime || 0;
+    document.getElementById("taTimeText").textContent = `${fmtSecMMSS(cur)} / ${fmtSecMMSS(dur)}`;
+    document.getElementById("taProgressFill").style.width = dur > 0 ? `${Math.min(100, (cur / dur) * 100)}%` : "0%";
+  };
+
+  const startTheaterSoundtrack = () => {
+    clearInterval(state.theaterFadeInt);
+    const audioEl = document.getElementById("origAudioEl");
+    const bar = document.getElementById("theaterAudioBar");
+    if (!state.origAudioUrl) {
+      bar.classList.remove("visible");
+      return;
+    }
+    ensureTheaterAudioAnalyser();
+    const vol = parseFloat(document.getElementById("taVolSlider").value);
+    audioEl.volume = isFinite(vol) ? vol : 0.65;
+    audioEl.muted = false;
+    audioEl.loop = true;
+    audioEl.currentTime = 0;
+    audioEl.play().then(updateTheaterAudioUI).catch(() => updateTheaterAudioUI());
+    updateTheaterAudioUI();
+  };
+
+  const stopTheaterSoundtrack = (fadeOut = true) => {
+    clearInterval(state.theaterFadeInt);
+    const audioEl = document.getElementById("origAudioEl");
+    audioEl.loop = false;
+    if (audioEl.paused) return;
+    if (!fadeOut) {
+      audioEl.pause();
+      audioEl.currentTime = 0;
+      return;
+    }
+    const startVol = audioEl.volume;
+    let step = 0;
+    const steps = 10;
+    state.theaterFadeInt = setInterval(() => {
+      step++;
+      audioEl.volume = Math.max(0, startVol * (1 - step / steps));
+      if (step >= steps) {
+        clearInterval(state.theaterFadeInt);
+        audioEl.pause();
+        audioEl.currentTime = 0;
+        const sliderVol = parseFloat(document.getElementById("taVolSlider").value);
+        audioEl.volume = isFinite(sliderVol) ? sliderVol : 0.65;
+      }
+    }, 35);
+  };
+
+  document.getElementById("taPlayPauseBtn").addEventListener("click", () => {
+    const audioEl = document.getElementById("origAudioEl");
+    ensureTheaterAudioAnalyser();
+    if (audioEl.paused) audioEl.play().catch(() => {});
+    else audioEl.pause();
+    updateTheaterAudioUI();
+  });
+  document.getElementById("taMuteBtn").addEventListener("click", () => {
+    const audioEl = document.getElementById("origAudioEl");
+    audioEl.muted = !audioEl.muted;
+    updateTheaterAudioUI();
+  });
+  document.getElementById("taVolSlider").addEventListener("input", (e) => {
+    const audioEl = document.getElementById("origAudioEl");
+    audioEl.volume = parseFloat(e.target.value);
+    if (audioEl.volume > 0 && audioEl.muted) audioEl.muted = false;
+    updateTheaterAudioUI();
+  });
+
+  const startTheaterAnim = (subtitleText = "") => {
+    state.theaterRunning = true;
+    state.theaterStageIdx = 0;
+    state.neo4jFacts = null;
+    renderTheaterNeo4jFacts(null);
+    state.theaterStartTs = performance.now();
+    document.getElementById("activeAgentDetail").textContent = subtitleText;
+    renderAgentRail();
+    switchView("theater");
+    startTheaterSoundtrack();
+
+    clearInterval(state.theaterTimerInt);
+    state.theaterTimerInt = setInterval(() => {
+      const sec = ((performance.now() - state.theaterStartTs) / 1000).toFixed(1);
+      document.getElementById("theaterTimer").textContent = `${sec.padStart(4, "0")}s`;
+      if (state.origAudioUrl) updateTheaterAudioUI();
+    }, 100);
+
+    const canvas = document.getElementById("theaterCanvas");
+    const ctx = canvas.getContext("2d");
+
+    const drawFrame = (now) => {
+      if (!state.theaterRunning) return;
+      const dpr = window.devicePixelRatio || 1;
+      const rect = canvas.getBoundingClientRect();
+      if (rect.width > 0 && rect.height > 0) {
+        if (canvas.width !== Math.round(rect.width * dpr) || canvas.height !== Math.round(rect.height * dpr)) {
+          canvas.width = Math.round(rect.width * dpr);
+          canvas.height = Math.round(rect.height * dpr);
+        }
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        const W = rect.width, H = rect.height;
+        const sec = (now - state.theaterStartTs) / 1000;
+
+        ctx.clearRect(0, 0, W, H);
+        // Subtle atmospheric grid
+        ctx.strokeStyle = "rgba(148,163,184,0.06)";
+        ctx.lineWidth = 1;
+        for (let x = 0; x < W; x += 48) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, H); ctx.stroke(); }
+        for (let y = 0; y < H; y += 48) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke(); }
+
+        const st = state.theaterStageIdx;
+        // Sample REAL live FFT audio spectrum from the user's playing uploaded song!
+        let liveEnergy = 0;
+        let hasLiveAudio = false;
+        const audioEl = document.getElementById("origAudioEl");
+        if (state.theaterAnalyser && state.theaterFreqData && !audioEl.paused && !audioEl.muted) {
+          state.theaterAnalyser.getByteFrequencyData(state.theaterFreqData);
+          let sum = 0;
+          for (let b = 0; b < state.theaterFreqData.length; b++) sum += state.theaterFreqData[b];
+          liveEnergy = sum / (state.theaterFreqData.length * 255);
+          hasLiveAudio = liveEnergy > 0.005;
+        }
+
+        if (st === 0) {
+          // Stage 1: Melody Extractor — Live FFT Spectrum bars + glowing golden singing melody ribbon
+          const bars = 46;
+          for (let i = 0; i < bars; i++) {
+            const x = (W / bars) * i + 6;
+            let amp;
+            if (hasLiveAudio) {
+              const binIdx = Math.min(state.theaterFreqData.length - 1, Math.floor((i / bars) * (state.theaterFreqData.length * 0.75)));
+              amp = (state.theaterFreqData[binIdx] / 255) * 115 + 12;
+            } else {
+              amp = (Math.sin(sec * 3.2 + i * 0.42) * 0.5 + 0.5) * 65 + 14;
+            }
+            ctx.fillStyle = hasLiveAudio ? "rgba(56, 189, 248, 0.36)" : "rgba(56, 189, 248, 0.24)";
+            ctx.fillRect(x, H * 0.78 - amp, (W / bars) - 8, amp);
+          }
+          // Glowing singing melody ribbon floating cleanly above spectrum
+          const ribbonLift = hasLiveAudio ? liveEnergy * 34 : 0;
+          ctx.save();
+          ctx.shadowColor = "#f5c451";
+          ctx.shadowBlur = 18 + ribbonLift * 0.5;
+          ctx.strokeStyle = "#f5c451";
+          ctx.lineWidth = 3.5;
+          ctx.beginPath();
+          for (let x = 30; x <= W - 30; x += 8) {
+            const p = x / W;
+            const y = H * 0.36 - ribbonLift * 0.35 + Math.sin(p * 11 - sec * 2.8) * (26 + ribbonLift * 0.4) + Math.cos(p * 5 + sec * 1.4) * 14;
+            if (x === 30) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+          }
+          ctx.stroke();
+          // Extracted pitch beads
+          for (let k = 0; k < 7; k++) {
+            const bx = W * (0.12 + k * 0.125);
+            const bp = bx / W;
+            const by = H * 0.36 - ribbonLift * 0.35 + Math.sin(bp * 11 - sec * 2.8) * (26 + ribbonLift * 0.4) + Math.cos(bp * 5 + sec * 1.4) * 14;
+            ctx.fillStyle = "#fff";
+            ctx.beginPath(); ctx.arc(bx, by, 5 + liveEnergy * 4, 0, Math.PI * 2); ctx.fill();
+          }
+          ctx.restore();
+        } else if (st === 1) {
+          // Stage 2: Harmony Composer — Chord Constellation snapping into luminous harmonic arc
+          const chords = ["i", "VI", "III", "VII", "iv", "V", "i"];
+          const pts = chords.map((lbl, i) => ({
+            lbl,
+            x: W * (0.12 + i * 0.127),
+            y: H * 0.5 + Math.sin(i * 1.1 + sec * 1.6) * 38
+          }));
+          // Connecting harmonic arcs
+          for (let i = 0; i < pts.length - 1; i++) {
+            const a = pts[i], b = pts[i + 1];
+            const activeArc = Math.floor(sec * 2.1) % (pts.length - 1) === i;
+            ctx.strokeStyle = activeArc ? "#f5c451" : "rgba(167,139,250,0.35)";
+            ctx.lineWidth = activeArc ? 3 : 1.6;
+            ctx.beginPath();
+            ctx.moveTo(a.x, a.y);
+            ctx.quadraticCurveTo((a.x + b.x) / 2, Math.min(a.y, b.y) - 42, b.x, b.y);
+            ctx.stroke();
+          }
+          pts.forEach((p, i) => {
+            const glow = Math.floor(sec * 2.1) % pts.length === i;
+            ctx.save();
+            if (glow) { ctx.shadowColor = "#f5c451"; ctx.shadowBlur = 22; }
+            ctx.fillStyle = glow ? "#f5c451" : "#1e293b";
+            ctx.strokeStyle = glow ? "#fff" : "#a78bfa";
+            ctx.lineWidth = 2;
+            ctx.beginPath(); ctx.arc(p.x, p.y, glow ? 26 : 21, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+            ctx.fillStyle = glow ? "#090d16" : "#e2e8f0";
+            ctx.font = "700 14px Inter";
+            ctx.textAlign = "center"; ctx.textBaseline = "middle";
+            ctx.fillText(p.lbl, p.x, p.y);
+            ctx.restore();
+          });
+        } else if (st === 2) {
+          // Stage 3: Piano Arranger × Neo4j GraphRAG — Left: Neo4j Graph Nodes linking -> Right: Dual-Hand Piano Waterfall!
+          const graphW = W * 0.42;
+          const nf = state.neo4jFacts;
+          const gNodes = [
+            { lbl: nf ? nf.key : "Key", sub: "Key", x: graphW * 0.22, y: H * 0.26, col: "#f5c451" },
+            { lbl: nf && nf.chords && nf.chords[0] ? nf.chords[0] : "Chord", sub: "Chord", x: graphW * 0.22, y: H * 0.72, col: "#a78bfa" },
+            { lbl: nf && nf.patterns && nf.patterns[0] ? nf.patterns[0].id.replace(/^L\d_/, "") : "Pattern", sub: "Neo4j Pattern", x: graphW * 0.74, y: H * 0.34, col: "#38bdf8" },
+            { lbl: nf ? (nf.easy_key || "EasyKey") : "Tech", sub: "EasyKey / Tech", x: graphW * 0.74, y: H * 0.72, col: "#34d399" },
+          ];
+          const links = [[0, 2], [1, 2], [0, 3], [2, 3]];
+          links.forEach(([aI, bI], li) => {
+            const a = gNodes[aI], b = gNodes[bI];
+            ctx.strokeStyle = "rgba(56, 189, 248, 0.38)";
+            ctx.lineWidth = 1.6;
+            ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke();
+            const p = ((sec * 1.1 + li * 0.25) % 1);
+            ctx.fillStyle = "#fff";
+            ctx.beginPath(); ctx.arc(a.x + (b.x - a.x) * p, a.y + (b.y - a.y) * p, 3.5, 0, Math.PI * 2); ctx.fill();
+          });
+          // Data beam shooting from Neo4j Pattern node into the piano waterfall!
+          ctx.save();
+          ctx.strokeStyle = "rgba(245, 196, 81, 0.55)";
+          ctx.setLineDash([6, 5]);
+          ctx.lineWidth = 2;
+          ctx.beginPath(); ctx.moveTo(gNodes[2].x + 28, gNodes[2].y); ctx.lineTo(graphW + 24, H * 0.45); ctx.stroke();
+          ctx.restore();
+
+          gNodes.forEach(gn => {
+            ctx.save();
+            ctx.shadowColor = gn.col; ctx.shadowBlur = 12;
+            ctx.fillStyle = "#0f172a"; ctx.strokeStyle = gn.col; ctx.lineWidth = 2;
+            ctx.beginPath(); ctx.roundRect(gn.x - 42, gn.y - 20, 84, 40, 10); ctx.fill(); ctx.stroke();
+            ctx.fillStyle = "#fff"; ctx.font = "700 11px Inter"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+            ctx.fillText(String(gn.lbl).slice(0, 11), gn.x, gn.y - 5);
+            ctx.fillStyle = gn.col; ctx.font = "600 9px Inter";
+            ctx.fillText(gn.sub, gn.x, gn.y + 9);
+            ctx.restore();
+          });
+
+          // Right side: Dual-Hand Piano Waterfall
+          const pLeft = graphW + 28;
+          const pWidth = W - pLeft - 24;
+          const nKeys = 16;
+          const kw = pWidth / nKeys;
+          const baseY = H - 52;
+          for (let i = 0; i < 14; i++) {
+            const isRh = i % 2 === 0;
+            const keyIdx = isRh ? 8 + ((i * 3) % 7) : 1 + ((i * 2) % 6);
+            const ny = ((sec * 92 + i * 36) % (baseY - 12));
+            ctx.fillStyle = isRh ? "rgba(245, 196, 81, 0.88)" : "rgba(56, 189, 248, 0.85)";
+            ctx.beginPath();
+            ctx.roundRect(pLeft + keyIdx * kw + 2, ny, kw - 4, 24, 5);
+            ctx.fill();
+          }
+          for (let k = 0; k < nKeys; k++) {
+            const x = pLeft + k * kw;
+            const lit = Math.floor(sec * 6 + k) % 6 === 0;
+            ctx.fillStyle = lit ? (k >= 8 ? "#f5c451" : "#38bdf8") : "rgba(241,245,249,0.92)";
+            ctx.fillRect(x + 1, baseY, kw - 2, 38);
+          }
+        } else if (st === 3) {
+          // Stage 4: Piano Professor — Golden Harmonic Resonance Rings pulsing with live audio energy!
+          const cx = W / 2, cy = H / 2;
+          for (let r = 1; r <= 4; r++) {
+            const rad = 28 * r + Math.sin(sec * 2.5 - r) * 6 + liveEnergy * 26 * (r * 0.45);
+            ctx.strokeStyle = `rgba(245, 196, 81, ${0.55 - r * 0.1})`;
+            ctx.lineWidth = r === 1 ? 3 : 1.5;
+            ctx.beginPath(); ctx.arc(cx, cy, rad, 0, Math.PI * 2); ctx.stroke();
+          }
+          // Golden tuning wave becoming silky smooth
+          ctx.save();
+          ctx.shadowColor = "#f5c451"; ctx.shadowBlur = 16;
+          ctx.strokeStyle = "#fde68a"; ctx.lineWidth = 3;
+          ctx.beginPath();
+          for (let x = 50; x <= W - 50; x += 6) {
+            const progress = (x - 50) / (W - 100);
+            const roughness = Math.max(0, 1 - progress * 1.4) * Math.sin(x * 0.35 + sec * 8) * 14;
+            const y = cy + Math.sin(progress * Math.PI * 4 - sec * 3) * 32 + roughness;
+            if (x === 50) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+          }
+          ctx.stroke();
+          ctx.restore();
+          ctx.fillStyle = "#f5c451";
+          ctx.font = "700 22px serif";
+          ctx.textAlign = "center"; ctx.textBaseline = "middle";
+          ctx.fillText("𝄞", cx, cy);
+        } else {
+          // Stage 5: Grand Staff Compiler — Treble + Bass 5-line staves crystallizing notes
+          const drawStaff = (yTop) => {
+            ctx.strokeStyle = "rgba(226, 232, 240, 0.35)";
+            ctx.lineWidth = 1.2;
+            const drawW = Math.min(W - 90, (W - 90) * Math.min(1, (sec % 3.5) / 1.1 + 0.35));
+            for (let l = 0; l < 5; l++) {
+              ctx.beginPath();
+              ctx.moveTo(45, yTop + l * 11);
+              ctx.lineTo(45 + drawW, yTop + l * 11);
+              ctx.stroke();
+            }
+          };
+          drawStaff(H * 0.25);
+          drawStaff(H * 0.62);
+          for (let n = 0; n < 10; n++) {
+            const nx = 95 + n * ((W - 170) / 9);
+            const ny1 = H * 0.25 + ((n * 17) % 44);
+            const ny2 = H * 0.62 + ((n * 13) % 40);
+            const pulse = Math.sin(sec * 5 - n * 0.5) > 0;
+            ctx.fillStyle = pulse ? "#f5c451" : "#f8fafc";
+            ctx.beginPath(); ctx.ellipse(nx, ny1, 6, 4.5, -0.3, 0, Math.PI * 2); ctx.fill();
+            ctx.fillStyle = pulse ? "#38bdf8" : "#cbd5e1";
+            ctx.beginPath(); ctx.ellipse(nx, ny2, 6, 4.5, -0.3, 0, Math.PI * 2); ctx.fill();
+          }
+        }
+      }
+      state.theaterRaf = requestAnimationFrame(drawFrame);
+    };
+    state.theaterRaf = requestAnimationFrame(drawFrame);
+  };
+
+  const stopTheaterAnim = () => {
+    state.theaterRunning = false;
+    cancelAnimationFrame(state.theaterRaf);
+    clearInterval(state.theaterTimerInt);
+    stopTheaterSoundtrack(true);
+  };
+
+  /* =====================================================================
+     7. SSE STREAM RUNNER (UPLOAD / DEMO / RE-COMPOSE / FULL SONG)
+     ===================================================================== */
+  async function consumeSSE(url, fetchOpts, fallbackTitle = "") {
+    startTheaterAnim(fallbackTitle);
+    try {
+      const res = await fetch(url, fetchOpts);
+      if (!res.ok) {
+        const errTxt = await res.text();
+        throw new Error(errTxt || `HTTP ${res.status}`);
+      }
+      const reader = res.body.getReader();
+      const decoder = new TextDecoder("utf-8");
+      let buf = "";
+      let finalPayload = null;
+
+      while (true) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        buf += decoder.decode(value, { stream: true });
+        const chunks = buf.split("\n\n");
+        buf = chunks.pop() || "";
+
+        for (const rawEvt of chunks) {
+          let evType = "message";
+          let dataLines = [];
+          for (const line of rawEvt.split("\n")) {
+            if (line.startsWith("event:")) evType = line.slice(6).trim();
+            else if (line.startsWith("data:")) dataLines.push(line.slice(5).trim());
+          }
+          if (!dataLines.length) continue;
+          const payload = JSON.parse(dataLines.join("\n"));
+          if (evType === "progress") {
+            setTheaterStage(payload.stage, payload.detail || "", payload.neo4j_facts || null);
+          } else if (evType === "complete") {
+            finalPayload = payload;
+            state.theaterStageIdx = STAGE_ORDER.length;
+            renderAgentRail();
+          } else if (evType === "error") {
+            throw new Error(payload.message || "Pipeline error");
+          }
+        }
+      }
+
+      if (!finalPayload) throw new Error("Empty pipeline response");
+      await new Promise(r => setTimeout(r, 380));
+      stopTheaterAnim();
+      loadSongIntoStudio(finalPayload);
+      showToast(t("toast_loaded"));
+    } catch (err) {
+      console.error(err);
+      stopTheaterAnim();
+      showToast(t("toast_err", err.message));
+      switchView(state.song ? "studio" : "upload");
+    }
+  }
+
+  startBtn.addEventListener("click", () => {
+    if (!state.selectedFile) return;
+    const fd = new FormData();
+    fd.append("file", state.selectedFile);
+    fd.append("difficulty", String(state.uploadTier));
+    fd.append("engine", document.getElementById("engineSelect").value);
+    fd.append("use_demucs", document.getElementById("demucsToggle").checked ? "true" : "false");
+    fd.append("accompaniment_mode", "neo4j_pattern");
+    fd.append("full_song", document.getElementById("scopeSelect").value === "full" ? "true" : "false");
+    consumeSSE("/api/analyze/stream", { method: "POST", body: fd }, state.selectedFile.name);
+  });
+
+  function startDemoRecompose(songId, title) {
+    state.origAudioUrl = null;
+    consumeSSE(`/api/demos/${encodeURIComponent(songId)}/stream?difficulty=${state.uploadTier}`, { method: "POST" }, title);
+  }
+
+  /* =====================================================================
+     8. ACT 3: CONCERT STUDIO & DIRTY-STATE RE-COMPOSE MODAL
+     ===================================================================== */
+  const populateKeySelect = () => {
+    const sel = document.getElementById("studioKeySelect");
+    const curVal = state.pendingKey || (state.song ? state.song.target_key : "C");
+    sel.innerHTML = "";
+    ALL_KEYS.forEach(k => {
+      const opt = document.createElement("option");
+      opt.value = k;
+      opt.textContent = formatKeyLocal(k);
+      if (k === curVal) opt.selected = true;
+      sel.appendChild(opt);
+    });
+  };
+
+  const syncDirtyState = () => {
+    if (!state.song) return;
+    const tierChanged = state.pendingTier !== state.song.difficulty;
+    const keyChanged = state.pendingKey !== state.song.target_key;
+    const dirty = tierChanged || keyChanged;
+
+    document.querySelectorAll("#studioTierGroup .seg-btn").forEach(btn => {
+      const bTier = Number(btn.dataset.tier);
+      btn.classList.toggle("active", bTier === state.pendingTier);
+      btn.classList.toggle("pending-change", tierChanged && bTier === state.pendingTier);
+    });
+    document.getElementById("keySelectWrap").classList.toggle("dirty", keyChanged);
+    document.getElementById("recomposeBtn").classList.toggle("visible", dirty);
+  };
+
+  document.querySelectorAll("#studioTierGroup .seg-btn").forEach(btn => {
+    btn.addEventListener("click", () => {
+      state.pendingTier = Number(btn.dataset.tier);
+      syncDirtyState();
+    });
+  });
+
+  document.getElementById("studioKeySelect").addEventListener("change", (e) => {
+    state.pendingKey = e.target.value;
+    syncDirtyState();
+  });
+
+  const openConfirmModal = (mode) => {
+    state.modalMode = mode;
+    const modal = document.getElementById("confirmModal");
+    const h3 = modal.querySelector("h3");
+    const p = modal.querySelector("p");
+    const diffBox = document.getElementById("modalDiffSummary");
+    const okBtn = document.getElementById("modalConfirmBtn");
+
+    if (mode === "full_song") {
+      h3.textContent = t("full_modal_title");
+      p.textContent = t("full_modal_desc");
+      diffBox.textContent = t("full_modal_diff", state.song.total_audio_duration_sec || 120);
+      okBtn.textContent = t("btn_confirm_full");
+    } else {
+      h3.textContent = t("modal_title");
+      p.textContent = t("modal_desc");
+      diffBox.textContent = t(
+        "modal_diff_fmt",
+        tierNameLocal(state.song.difficulty),
+        tierNameLocal(state.pendingTier),
+        formatKeyLocal(state.song.target_key),
+        formatKeyLocal(state.pendingKey)
+      );
+      okBtn.textContent = t("btn_confirm_recompose");
+    }
+    modal.classList.add("open");
+  };
+
+  document.getElementById("recomposeBtn").addEventListener("click", () => openConfirmModal("recompose"));
+  document.getElementById("genFullSongBtn").addEventListener("click", () => openConfirmModal("full_song"));
+  document.getElementById("modalCancelBtn").addEventListener("click", () => {
+    document.getElementById("confirmModal").classList.remove("open");
+  });
+  document.getElementById("modalConfirmBtn").addEventListener("click", () => {
+    document.getElementById("confirmModal").classList.remove("open");
+    if (!state.song) return;
+    if (state.modalMode === "full_song") {
+      consumeSSE(
+        `/api/songs/${encodeURIComponent(state.song.song_id)}/full/stream`,
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ difficulty: state.pendingTier, target_key: state.pendingKey, accompaniment_mode: "neo4j_pattern" }),
+        },
+        state.song.title
+      );
+    } else {
+      consumeSSE(
+        `/api/songs/${encodeURIComponent(state.song.song_id)}/rearrange/stream`,
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ difficulty: state.pendingTier, target_key: state.pendingKey, accompaniment_mode: "neo4j_pattern" }),
+        },
+        state.song.title
+      );
+    }
+  });
+
+  function renderStudioMeta() {
+    const s = state.song;
+    document.getElementById("studioTitle").textContent = s.title;
+    const pills = document.getElementById("studioMetaPills");
+    const totalBars = (s.measures_summary || []).length;
+    pills.innerHTML = `
+      <span class="meta-tag gold">${tierNameLocal(s.difficulty)}</span>
+      <span class="meta-tag cyan">${formatKeyLocal(s.target_key)}</span>
+      <span class="meta-tag">${s.bpm} BPM</span>
+      <span class="meta-tag">${t("bars_unit", totalBars)}</span>
+      <span class="meta-tag">${s.is_preview ? t("preview_tag") : t("full_tag")}</span>
+    `;
+    document.getElementById("genFullSongBtn").style.display = s.can_generate_full ? "inline-flex" : "none";
+    document.getElementById("playOrigAudioBtn").style.display = state.origAudioUrl ? "inline-flex" : "none";
+    document.getElementById("measureReadout").textContent = `M${state.activeMeasureIdx} / M${totalBars}`;
+  }
+
+  function renderProfessorCard() {
+    const s = state.song;
+    const fid = Math.round(s.melody_fidelity_pct || 100);
+    document.getElementById("fidelityBadge").textContent = t("fidelity_lbl", fid);
+
+    const profTrace = (s.agent_trace || []).find(tr => tr.step_id === "piano_professor");
+    const metrics = profTrace ? (profTrace.metrics || {}) : {};
+    const totalBars = (s.measures_summary || []).length;
+
+    document.getElementById("profSummary").textContent = t("prof_summary_fmt", tierNameLocal(s.difficulty), totalBars, fid);
+    const list = document.getElementById("profList");
+    list.innerHTML = "";
+    const localizedLines = t("prof_metrics_fmt", metrics);
+    const lines = localizedLines.length ? localizedLines : (s.professor_fixes || []);
+    lines.slice(0, 4).forEach(line => {
+      const li = document.createElement("li");
+      li.textContent = line;
+      list.appendChild(li);
+    });
+  }
+
+  function renderKeyAdvice() {
+    const s = state.song;
+    const box = document.getElementById("keyAdviceBox");
+    const recs = s.key_recommendations || [];
+    const topRec = recs.find(r => r.key !== s.target_key);
+    if (!topRec) { box.style.display = "none"; return; }
+    box.style.display = "flex";
+    document.getElementById("keyAdviceText").textContent = t(
+      "key_advice_fmt",
+      formatKeyLocal(s.original_key),
+      formatKeyLocal(topRec.key),
+      topRec.saved_accidentals || 0
+    );
+    const btn = document.getElementById("applyEasyKeyBtn");
+    btn.textContent = t("btn_select_key", formatKeyLocal(topRec.key));
+    btn.onclick = () => {
+      state.pendingKey = topRec.key;
+      document.getElementById("studioKeySelect").value = topRec.key;
+      syncDirtyState();
+    };
+  }
+
+  function renderTechDrawer() {
+    const s = state.song;
+    const list = document.getElementById("agentTraceList");
+    list.innerHTML = "";
+    (s.agent_trace || []).forEach(tr => {
+      const div = document.createElement("div");
+      div.className = "trace-item";
+      div.innerHTML = `
+        <strong>${tr.agent_name}</strong>
+        <span class="ms">${tr.duration_ms} ms</span>
+        <p>${tr.summary}</p>
+      `;
+      list.appendChild(div);
+    });
+    const cyphers = (s.graph_viz && s.graph_viz.cypher_log) || [];
+    document.getElementById("cypherLogBox").textContent = cyphers.length
+      ? cyphers.join("\n\n")
+      : "// Neo4j Cypher queries logged here";
+  }
+
+  document.getElementById("techDrawerToggle").addEventListener("click", () => {
+    const body = document.getElementById("techDrawerBody");
+    const open = body.classList.toggle("open");
+    document.getElementById("drawerArrow").textContent = open ? "▴" : "▾";
+  });
+
+  async function renderOSMD(musicxml) {
+    const container = document.getElementById("osmdContainer");
+    container.innerHTML = "";
+    state.osmd = new opensheetmusicdisplay.OpenSheetMusicDisplay(container, {
+      autoResize: true,
+      backend: "svg",
+      drawTitle: false,
+      drawSubtitle: false,
+      drawComposer: false,
+      drawPartNames: false,
+      drawingParameters: "compacttight",
+    });
+    await state.osmd.load(musicxml);
+    state.osmd.render();
+  }
+
+  async function loadSongIntoStudio(payload) {
+    state.song = payload;
+    state.pendingTier = payload.difficulty;
+    state.pendingKey = payload.target_key;
+    state.activeMeasureIdx = 1;
+    state.activeBeatInBar = 0;
+
+    switchView("studio");
+    populateKeySelect();
+    syncDirtyState();
+    renderStudioMeta();
+    renderProfessorCard();
+    renderKeyAdvice();
+    renderTechDrawer();
+
+    const liveBadge = document.getElementById("neo4jLiveBadge");
+    liveBadge.textContent = (payload.graph_viz && payload.graph_viz.neo4j_live) ? "Neo4j Live" : "Graph Ready";
+    const stats = (payload.graph_viz && payload.graph_viz.stats) || {};
+    document.getElementById("neo4jWhyStrip").textContent = t(
+      "neo4j_why_fmt",
+      stats.songs_persisted || 1,
+      stats.nodes || 30
+    );
+
+    updateLiveHarmonyBanner();
+    startNeo4jCanvasLoop();
+    await renderOSMD(payload.musicxml);
+  }
+
+  /* =====================================================================
+     9. LIVE PLAYBACK-SYNCED NEO4J HARMONY & PATTERN CANVAS
+     ===================================================================== */
+  function getCurrentSyncInfo() {
+    const syncArr = (state.song && state.song.graph_viz && state.song.graph_viz.measure_sync) || [];
+    return syncArr.find(m => m.measure_idx === state.activeMeasureIdx) || syncArr[0] || null;
+  }
+
+  function updateLiveHarmonyBanner() {
+    const sync = getCurrentSyncInfo();
+    if (!sync) return;
+    const romanMap = I18N[state.lang].roman_fn || {};
+    const patMap = I18N[state.lang].patterns || {};
+
+    document.getElementById("liveChordNow").textContent = `${sync.chord} (${sync.roman})`;
+    document.getElementById("liveChordFunc").textContent = romanMap[sync.roman] || sync.function || "";
+    document.getElementById("liveChordNext").textContent = sync.next_chord || "—";
+    document.getElementById("liveSectionNow").textContent = sync.next_chord ? sync.section : t("lbl_end_piece");
+
+    const rawPatId = (sync.pattern_node_id || "").replace("pat::", "");
+    const locPat = patMap[rawPatId];
+    document.getElementById("livePatternName").textContent = locPat ? locPat.name : sync.pattern_name;
+    document.getElementById("liveTechniqueName").textContent = locPat ? locPat.tech : sync.technique_name;
+
+    const dots = document.querySelectorAll("#beatDots .bdot");
+    dots.forEach((d, i) => d.classList.toggle("on", state.isPlaying && i === state.activeBeatInBar));
+
+    const totalBars = (state.song.measures_summary || []).length;
+    document.getElementById("measureReadout").textContent = `M${state.activeMeasureIdx} / M${totalBars}`;
+  }
+
+  function startNeo4jCanvasLoop() {
+    cancelAnimationFrame(state.neo4jRaf);
+    const canvas = document.getElementById("neo4jCanvas");
+    const ctx = canvas.getContext("2d");
+
+    const draw = (now) => {
+      if (!state.song || !document.getElementById("viewStudio").classList.contains("active")) return;
+      const dpr = window.devicePixelRatio || 1;
+      const rect = canvas.getBoundingClientRect();
+      if (rect.width > 0 && rect.height > 0) {
+        if (canvas.width !== Math.round(rect.width * dpr) || canvas.height !== Math.round(rect.height * dpr)) {
+          canvas.width = Math.round(rect.width * dpr);
+          canvas.height = Math.round(rect.height * dpr);
+        }
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        const W = rect.width, H = rect.height;
+        ctx.clearRect(0, 0, W, H);
+
+        const gv = state.song.graph_viz || { nodes: [], edges: [] };
+        const chordNodes = gv.nodes.filter(n => n.node_type === "Chord");
+        const sync = getCurrentSyncInfo();
+        const activeChordId = sync ? sync.chord_node_id : null;
+        const nextChordId = sync && sync.next_chord ? `chord::${sync.next_chord}` : null;
+
+        // Arrange Chord nodes in a clean harmonic ring so transitions read effortlessly!
+        const cx = W / 2, cy = H / 2 + 2;
+        const rx = Math.min(W * 0.36, 155);
+        const ry = Math.min(H * 0.34, 76);
+        const posMap = {};
+        state.neo4jNodesPos = [];
+
+        chordNodes.forEach((n, idx) => {
+          const ang = -Math.PI / 2 + (idx / Math.max(1, chordNodes.length)) * Math.PI * 2;
+          const x = cx + Math.cos(ang) * rx;
+          const y = cy + Math.sin(ang) * ry;
+          posMap[n.id] = { x, y, node: n };
+          state.neo4jNodesPos.push({ x, y, r: 24, node: n });
+        });
+
+        // Draw PROGRESSES_TO edges
+        const progEdges = gv.edges.filter(e => e.rel_type === "PROGRESSES_TO");
+        progEdges.forEach(e => {
+          const a = posMap[e.source], b = posMap[e.target];
+          if (!a || !b) return;
+          const isHot = (e.source === activeChordId && e.target === nextChordId);
+          ctx.save();
+          ctx.strokeStyle = isHot ? "#38bdf8" : "rgba(148, 163, 184, 0.24)";
+          ctx.lineWidth = isHot ? 3 : 1.3;
+          if (isHot) { ctx.shadowColor = "#38bdf8"; ctx.shadowBlur = 12; }
+          ctx.beginPath();
+          ctx.moveTo(a.x, a.y);
+          ctx.lineTo(b.x, b.y);
+          ctx.stroke();
+
+          // Traveling energy pulse along active NEXT progression beam!
+          if (isHot) {
+            const p = ((now / 700) % 1);
+            const px = a.x + (b.x - a.x) * p;
+            const py = a.y + (b.y - a.y) * p;
+            ctx.fillStyle = "#fff";
+            ctx.beginPath(); ctx.arc(px, py, 4.5, 0, Math.PI * 2); ctx.fill();
+          }
+          ctx.restore();
+        });
+
+        // Draw center Key badge
+        ctx.fillStyle = "rgba(15, 23, 42, 0.9)";
+        ctx.strokeStyle = "rgba(245, 196, 81, 0.35)";
+        ctx.lineWidth = 1.5;
+        ctx.beginPath(); ctx.arc(cx, cy, 24, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = "#f5c451";
+        ctx.font = "800 13px Inter";
+        ctx.textAlign = "center"; ctx.textBaseline = "middle";
+        ctx.fillText(state.song.target_key, cx, cy);
+
+        // Draw Chord nodes with live sonar glow on active chord
+        chordNodes.forEach(n => {
+          const p = posMap[n.id];
+          const isAct = n.id === activeChordId;
+          const isNxt = n.id === nextChordId;
+
+          if (isAct) {
+            const pulseR = 26 + ((now / 28) % 18);
+            const alpha = Math.max(0, 0.65 - ((pulseR - 26) / 18) * 0.65);
+            ctx.strokeStyle = `rgba(245, 196, 81, ${alpha})`;
+            ctx.lineWidth = 2.5;
+            ctx.beginPath(); ctx.arc(p.x, p.y, pulseR, 0, Math.PI * 2); ctx.stroke();
+          }
+
+          ctx.save();
+          if (isAct) { ctx.shadowColor = "#f5c451"; ctx.shadowBlur = 18; }
+          else if (isNxt) { ctx.shadowColor = "#38bdf8"; ctx.shadowBlur = 12; }
+          ctx.fillStyle = isAct ? "#f5c451" : (isNxt ? "#1e3a5f" : "#111827");
+          ctx.strokeStyle = isAct ? "#fff" : (isNxt ? "#38bdf8" : "rgba(148,163,184,0.4)");
+          ctx.lineWidth = isAct ? 2.4 : 1.5;
+          ctx.beginPath(); ctx.arc(p.x, p.y, isAct ? 24 : 20, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+
+          ctx.fillStyle = isAct ? "#090d16" : "#f1f5f9";
+          ctx.font = isAct ? "800 12.5px Inter" : "700 11.5px Inter";
+          ctx.textAlign = "center"; ctx.textBaseline = "middle";
+          const sym = (n.props && n.props.chord) || n.label.split(" ")[0];
+          ctx.fillText(sym, p.x, p.y - 4);
+          ctx.font = "600 9.5px Inter";
+          ctx.fillStyle = isAct ? "#334155" : "#94a3b8";
+          ctx.fillText((n.props && n.props.roman) || "", p.x, p.y + 9);
+          ctx.restore();
+        });
+      }
+      state.neo4jRaf = requestAnimationFrame(draw);
+    };
+    state.neo4jRaf = requestAnimationFrame(draw);
+  }
+
+  document.getElementById("neo4jCanvas").addEventListener("click", async (e) => {
+    const rect = e.currentTarget.getBoundingClientRect();
+    const mx = e.clientX - rect.left;
+    const my = e.clientY - rect.top;
+    for (const item of state.neo4jNodesPos) {
+      if (Math.hypot(mx - item.x, my - item.y) <= item.r + 4) {
+        const triad = (item.node.visual_payload && item.node.visual_payload.midi_triad) || [60, 64, 67];
+        await ensurePianoSampler();
+        const names = triad.map(m => Tone.Frequency(m, "midi").toNote());
+        state.sampler.triggerAttackRelease(names, "2n", Tone.now(), 0.72);
+        showToast(t("toast_audition", item.node.label));
+        break;
+      }
+    }
+  });
+
+  /* =====================================================================
+     10. VIRTUAL PIANO (C2–C6) & SALAMANDER GRAND PIANO AUDIO ENGINE
+     ===================================================================== */
+  const MIDI_NAMES = ["C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"];
+  const isBlack = (m) => [1, 3, 6, 8, 10].includes(m % 12);
+
+  function buildVirtualPiano() {
+    const wrap = document.getElementById("pianoKeys");
+    wrap.innerHTML = "";
+    const startM = 36, endM = 84; // C2 to C6
+    const whites = [];
+    for (let m = startM; m <= endM; m++) {
+      if (!isBlack(m)) whites.push(m);
+    }
+    const wPct = 100 / whites.length;
+
+    whites.forEach(m => {
+      const k = document.createElement("div");
+      k.className = "wkey";
+      k.dataset.midi = String(m);
+      if (m % 12 === 0) k.textContent = `C${Math.floor(m / 12) - 1}`;
+      k.addEventListener("mousedown", () => auditionNote(m));
+      wrap.appendChild(k);
+    });
+
+    let wIdx = 0;
+    for (let m = startM; m <= endM; m++) {
+      if (!isBlack(m)) {
+        wIdx++;
+      } else {
+        const bk = document.createElement("div");
+        bk.className = "bkey";
+        bk.dataset.midi = String(m);
+        bk.style.left = `calc(${wIdx * wPct}% - 1.05%)`;
+        bk.addEventListener("mousedown", (e) => { e.stopPropagation(); auditionNote(m); });
+        wrap.appendChild(bk);
+      }
+    }
+  }
+
+  function highlightKey(midi, hand, on) {
+    const el = document.querySelector(`#pianoKeys [data-midi="${midi}"]`);
+    if (!el) return;
+    el.classList.toggle(hand === "rh" ? "active-rh" : "active-lh", on);
+  }
+
+  function clearAllKeys() {
+    document.querySelectorAll("#pianoKeys [data-midi]").forEach(el => {
+      el.classList.remove("active-rh", "active-lh");
+    });
+  }
+
+  async function ensurePianoSampler() {
+    await Tone.start();
+    if (state.sampler) {
+      if (state.masterGain) {
+        state.masterGain.gain.cancelScheduledValues(Tone.now());
+        state.masterGain.gain.setValueAtTime(1.0, Tone.now());
+      }
+      return;
+    }
+    const reverb = new Tone.Reverb({ decay: 2.3, wet: 0.24 }).toDestination();
+    await reverb.generate();
+    state.masterGain = new Tone.Gain(1.0).connect(reverb);
+    state.sampler = new Tone.Sampler({
+      urls: {
+        A0: "A0.mp3", C1: "C1.mp3", "D#1": "Ds1.mp3", "F#1": "Fs1.mp3",
+        A1: "A1.mp3", C2: "C2.mp3", "D#2": "Ds2.mp3", "F#2": "Fs2.mp3",
+        A2: "A2.mp3", C3: "C3.mp3", "D#3": "Ds3.mp3", "F#3": "Fs3.mp3",
+        A3: "A3.mp3", C4: "C4.mp3", "D#4": "Ds4.mp3", "F#4": "Fs4.mp3",
+        A4: "A4.mp3", C5: "C5.mp3", "D#5": "Ds5.mp3", "F#5": "Fs5.mp3",
+        A5: "A5.mp3", C6: "C6.mp3", "D#6": "Ds6.mp3", "F#6": "Fs6.mp3",
+      },
+      release: 1.2,
+      baseUrl: "https://tonejs.github.io/audio/salamander/",
+      onload: () => { state.samplerLoaded = true; }
+    }).connect(state.masterGain);
+    await new Promise(resolve => {
+      const start = performance.now();
+      const chk = () => {
+        if (state.samplerLoaded || performance.now() - start > 2500) resolve();
+        else setTimeout(chk, 80);
+      };
+      chk();
+    });
+  }
+
+  async function auditionNote(midi) {
+    await ensurePianoSampler();
+    const noteName = Tone.Frequency(midi, "midi").toNote();
+    state.sampler.triggerAttackRelease(noteName, "2n", Tone.now(), 0.78);
+    highlightKey(midi, midi >= 60 ? "rh" : "lh", true);
+    setTimeout(() => highlightKey(midi, midi >= 60 ? "rh" : "lh", false), 320);
+  }
+
+  function updatePlayButtonLabel() {
+    const btn = document.getElementById("playPianoBtn");
+    btn.classList.toggle("playing", state.isPlaying);
+    if (state.isPlaying) {
+      btn.innerHTML = `⏸ <span>${t("btn_pause")}</span>`;
+    } else if (state.isPaused) {
+      btn.innerHTML = `▶ <span>${t("btn_resume")}</span>`;
+    } else {
+      btn.innerHTML = `▶ <span>${t("btn_play")}</span>`;
+    }
+  }
+
+  function silencePianoNow() {
+    const now = Tone.now();
+    if (state.masterGain) {
+      try {
+        state.masterGain.gain.cancelScheduledValues(now);
+        state.masterGain.gain.setValueAtTime(state.masterGain.gain.value, now);
+        state.masterGain.gain.rampTo(0, 0.025, now);
+      } catch (_) {}
+    }
+    if (state.sampler) {
+      try { state.sampler.releaseAll(now); } catch (_) {}
+    }
+  }
+
+  function pausePlayback() {
+    if (!state.isPlaying) return;
+    state.isPlaying = false;
+    state.isPaused = true;
+    Tone.Transport.pause();
+    cancelAnimationFrame(state.playRaf);
+    silencePianoNow();
+    clearAllKeys();
+    updatePlayButtonLabel();
+    updateLiveHarmonyBanner();
+  }
+
+  function resumePlayback() {
+    if (!state.isPaused || !state.playPart) return;
+    const now = Tone.now();
+    if (state.masterGain) {
+      state.masterGain.gain.cancelScheduledValues(now);
+      state.masterGain.gain.rampTo(1.0, 0.02, now);
+    }
+    state.isPlaying = true;
+    state.isPaused = false;
+    Tone.Transport.start();
+    updatePlayButtonLabel();
+    startPlayheadLoop();
+  }
+
+  function stopPlayback() {
+    state.isPlaying = false;
+    state.isPaused = false;
+    state.playTimers.forEach(id => clearTimeout(id));
+    state.playTimers = [];
+    cancelAnimationFrame(state.playRaf);
+    try {
+      Tone.Transport.stop();
+      Tone.Transport.cancel(0);
+      Tone.Transport.seconds = 0;
+    } catch (_) {}
+    if (state.playPart) {
+      try {
+        state.playPart.stop(0);
+        state.playPart.dispose();
+      } catch (_) {}
+      state.playPart = null;
+    }
+    silencePianoNow();
+    clearAllKeys();
+    state.activeMeasureIdx = 1;
+    state.activeBeatInBar = 0;
+    updatePlayButtonLabel();
+    if (state.song) updateLiveHarmonyBanner();
+  }
+
+  function startPlayheadLoop() {
+    cancelAnimationFrame(state.playRaf);
+    const secPerBeat = (60.0 / (state.song.bpm || 90)) / (state.playSpeed || 1.0);
+    const secPerBar = secPerBeat * 4.0;
+    const totalBars = (state.song.measures_summary || []).length || 1;
+
+    const tick = () => {
+      if (!state.isPlaying) return;
+      const elapsed = Math.max(0, Tone.Transport.seconds);
+      if (elapsed >= state.playDurationSec + 0.45) {
+        stopPlayback();
+        return;
+      }
+      const mIdx = Math.min(totalBars, Math.floor(elapsed / secPerBar) + 1);
+      const beatIdx = Math.floor((elapsed % secPerBar) / secPerBeat) % 4;
+      if (mIdx !== state.activeMeasureIdx || beatIdx !== state.activeBeatInBar) {
+        state.activeMeasureIdx = mIdx;
+        state.activeBeatInBar = beatIdx;
+        updateLiveHarmonyBanner();
+      }
+      state.playRaf = requestAnimationFrame(tick);
+    };
+    state.playRaf = requestAnimationFrame(tick);
+  }
+
+  async function startPlayback() {
+    if (!state.song || !(state.song.playback_events || []).length) return;
+    if (state.isPaused && state.playPart) {
+      resumePlayback();
+      return;
+    }
+    stopPlayback();
+    await ensurePianoSampler();
+
+    const speed = parseFloat(document.getElementById("speedSlider").value) || 1.0;
+    state.playSpeed = speed;
+    const events = state.song.playback_events;
+    let maxEndSec = 0;
+
+    const partEvents = events.map(ev => {
+      const tSec = ev.time_sec / speed;
+      const durSec = Math.max(0.14, ev.duration_sec / speed);
+      maxEndSec = Math.max(maxEndSec, tSec + durSec);
+      return {
+        time: tSec,
+        noteName: Tone.Frequency(ev.midi, "midi").toNote(),
+        dur: durSec,
+        vel: Math.min(0.95, ev.velocity || 0.78),
+        midi: ev.midi,
+        hand: ev.hand,
+      };
+    });
+    state.playDurationSec = maxEndSec;
+
+    Tone.Transport.stop();
+    Tone.Transport.cancel(0);
+    Tone.Transport.seconds = 0;
+
+    state.playPart = new Tone.Part((time, ev) => {
+      if (!state.isPlaying) return;
+      state.sampler.triggerAttackRelease(ev.noteName, ev.dur, time, ev.vel);
+      Tone.Draw.schedule(() => {
+        if (state.isPlaying) highlightKey(ev.midi, ev.hand, true);
+      }, time);
+      Tone.Draw.schedule(() => {
+        highlightKey(ev.midi, ev.hand, false);
+      }, time + Math.min(ev.dur, 1.3));
+    }, partEvents);
+    state.playPart.loop = false;
+    state.playPart.start(0);
+
+    const now = Tone.now();
+    if (state.masterGain) {
+      state.masterGain.gain.cancelScheduledValues(now);
+      state.masterGain.gain.setValueAtTime(1.0, now);
+    }
+
+    state.isPlaying = true;
+    state.isPaused = false;
+    updatePlayButtonLabel();
+    Tone.Transport.start("+0.05", 0);
+    startPlayheadLoop();
+  }
+
+  document.getElementById("playPianoBtn").addEventListener("click", () => {
+    if (state.isPlaying) pausePlayback();
+    else if (state.isPaused) resumePlayback();
+    else startPlayback();
+  });
+  document.getElementById("stopPianoBtn").addEventListener("click", stopPlayback);
+
+  document.getElementById("speedSlider").addEventListener("input", (e) => {
+    document.getElementById("speedVal").textContent = `${parseFloat(e.target.value).toFixed(2)}×`;
+    if (state.isPlaying) startPlayback();
+  });
+
+  // Original Audio A/B Comparison
+  const origAudio = document.getElementById("origAudioEl");
+  document.getElementById("playOrigAudioBtn").addEventListener("click", () => {
+    const btn = document.getElementById("playOrigAudioBtn");
+    if (state.origPlaying) {
+      origAudio.pause(); origAudio.currentTime = 0; state.origPlaying = false;
+      btn.innerHTML = `🎧 <span>${t("btn_orig_audio")}</span>`;
+    } else {
+      stopPlayback();
+      clearInterval(state.theaterFadeInt);
+      ensureTheaterAudioAnalyser();
+      origAudio.loop = false;
+      origAudio.muted = false;
+      origAudio.volume = 0.85;
+      origAudio.currentTime = 0;
+      origAudio.play().catch(() => {}); state.origPlaying = true;
+      btn.innerHTML = `⏹ <span>${t("btn_orig_stop")}</span>`;
+    }
+  });
+  origAudio.addEventListener("ended", () => {
+    state.origPlaying = false;
+    document.getElementById("playOrigAudioBtn").innerHTML = `🎧 <span>${t("btn_orig_audio")}</span>`;
+  });
+
+  // Export buttons
+  document.getElementById("exportXmlBtn").addEventListener("click", () => {
+    if (state.song) window.location.href = `/api/songs/${encodeURIComponent(state.song.song_id)}/export/musicxml`;
+  });
+  document.getElementById("exportMidiBtn").addEventListener("click", () => {
+    if (state.song) window.location.href = `/api/songs/${encodeURIComponent(state.song.song_id)}/export/midi`;
+  });
+
+  initApp();
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,1687 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AI Music to Piano — 3-Minute Pitch Deck</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=Playfair+Display:ital,wght@0,600;0,700;0,800;1,600&family=JetBrains+Mono:wght@500;600;700&display=swap" rel="stylesheet">
+  <script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js"></script>
+  <style>
+    :root {
+      --bg: #060912;
+      --slide-bg: #0a1020;
+      --card: rgba(17, 25, 45, 0.86);
+      --border: rgba(148, 163, 184, 0.18);
+      --border-gold: rgba(245, 196, 81, 0.42);
+      --gold: #f5c451;
+      --gold-soft: rgba(245, 196, 81, 0.14);
+      --cyan: #38bdf8;
+      --cyan-soft: rgba(56, 189, 248, 0.14);
+      --violet: #a78bfa;
+      --emerald: #34d399;
+      --rose: #fb7185;
+      --text: #f8fafc;
+      --soft: #cbd5e1;
+      --muted: #94a3b8;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background:
+        radial-gradient(ellipse 80% 60% at 20% 0%, rgba(56, 189, 248, 0.12), transparent 60%),
+        radial-gradient(ellipse 70% 55% at 85% 10%, rgba(245, 196, 81, 0.10), transparent 55%),
+        var(--bg);
+      color: var(--text);
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans", "Yu Gothic", sans-serif;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* ============== TOP FLOATING HUD ============== */
+    .hud-top {
+      position: fixed;
+      top: 0; left: 0; right: 0;
+      z-index: 40;
+      height: 58px;
+      padding: 0 24px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: rgba(6, 9, 18, 0.78);
+      backdrop-filter: blur(16px);
+      border-bottom: 1px solid rgba(148, 163, 184, 0.14);
+    }
+    .hud-brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      text-decoration: none;
+      color: #fff;
+      font-family: 'Playfair Display', serif;
+      font-weight: 700;
+      font-size: 17px;
+    }
+    .hud-brand-icon {
+      width: 30px; height: 30px;
+      border-radius: 9px;
+      background: linear-gradient(135deg, #f5c451, #e09f24 60%, #38bdf8);
+      display: grid; place-items: center;
+      font-size: 15px;
+    }
+    .hud-actions {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .lang-pill {
+      display: inline-flex;
+      background: rgba(15, 23, 42, 0.9);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 3px;
+      gap: 2px;
+    }
+    .lang-btn {
+      border: none;
+      background: transparent;
+      color: var(--muted);
+      padding: 4px 11px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.18s;
+    }
+    .lang-btn:hover { color: #fff; }
+    .lang-btn.active {
+      background: linear-gradient(135deg, #f5c451, #e5a324);
+      color: #080b14;
+    }
+    .hud-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 7px 13px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: rgba(15, 23, 42, 0.86);
+      color: #e2e8f0;
+      font-size: 12.5px;
+      font-weight: 600;
+      cursor: pointer;
+      text-decoration: none;
+      transition: all 0.18s;
+    }
+    .hud-btn:hover { border-color: var(--gold); color: #fff; }
+    .hud-btn.gold {
+      background: linear-gradient(135deg, #f5c451, #e5a324);
+      color: #080b14;
+      border-color: transparent;
+      font-weight: 800;
+      box-shadow: 0 4px 16px rgba(245, 196, 81, 0.28);
+    }
+    .hud-btn.gold:hover { filter: brightness(1.06); }
+    .hud-btn:disabled { opacity: 0.55; cursor: wait; }
+
+    /* ============== VIEWPORT & 16:9 STAGE ============== */
+    .stage-viewport {
+      position: fixed;
+      top: 58px;
+      bottom: 64px;
+      left: 0;
+      right: 0;
+      display: grid;
+      place-items: center;
+      padding: 16px 24px;
+    }
+    .deck-scaler {
+      width: 1280px;
+      height: 720px;
+      transform-origin: center center;
+      position: relative;
+      border-radius: 22px;
+      overflow: hidden;
+      box-shadow: 0 30px 90px rgba(0, 0, 0, 0.65), 0 0 0 1px rgba(245, 196, 81, 0.22);
+    }
+
+    /* ============== SLIDE BASE (1280 x 720) ============== */
+    .slide {
+      position: absolute;
+      inset: 0;
+      width: 1280px;
+      height: 720px;
+      padding: 46px 56px 40px;
+      background:
+        radial-gradient(circle at 12% 8%, rgba(56, 189, 248, 0.14), transparent 44%),
+        radial-gradient(circle at 88% 12%, rgba(245, 196, 81, 0.13), transparent 42%),
+        radial-gradient(circle at 50% 100%, rgba(167, 139, 250, 0.11), transparent 52%),
+        linear-gradient(160deg, #0b1122 0%, #070b15 100%);
+      display: none;
+      flex-direction: column;
+      justify-content: space-between;
+      overflow: hidden;
+    }
+    .slide.active { display: flex; animation: slideIn 0.32s ease; }
+    @keyframes slideIn {
+      from { opacity: 0; transform: translateY(10px) scale(0.99); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+
+    /* Subtle slide header & footer */
+    .s-head {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 20px;
+      margin-bottom: 22px;
+    }
+    .s-kicker {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 12px;
+      font-weight: 800;
+      letter-spacing: 1.2px;
+      text-transform: uppercase;
+      color: var(--gold);
+      margin-bottom: 8px;
+    }
+    .s-title {
+      font-family: 'Playfair Display', 'PingFang SC', serif;
+      font-size: 38px;
+      font-weight: 800;
+      line-height: 1.15;
+      color: #fff;
+    }
+    .s-sub {
+      font-size: 15px;
+      color: var(--muted);
+      margin-top: 6px;
+    }
+    .time-badge {
+      flex-shrink: 0;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 12px;
+      font-weight: 700;
+      padding: 6px 13px;
+      border-radius: 999px;
+      background: rgba(56, 189, 248, 0.12);
+      border: 1px solid rgba(56, 189, 248, 0.35);
+      color: var(--cyan);
+    }
+    .s-body { flex: 1; display: flex; flex-direction: column; justify-content: center; min-height: 0; }
+    .s-foot {
+      margin-top: 16px;
+      padding-top: 12px;
+      border-top: 1px solid rgba(148, 163, 184, 0.14);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    /* ============== SLIDE 1: COVER ============== */
+    .cover-slide {
+      background:
+        radial-gradient(circle at 75% 28%, rgba(245, 196, 81, 0.20), transparent 46%),
+        radial-gradient(circle at 20% 75%, rgba(56, 189, 248, 0.18), transparent 48%),
+        linear-gradient(145deg, #0c1328 0%, #060913 100%);
+    }
+    .cover-grid {
+      display: grid;
+      grid-template-columns: 1.25fr 0.85fr;
+      gap: 38px;
+      align-items: center;
+      height: 100%;
+    }
+    .cover-eyebrow {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 7px 16px;
+      border-radius: 999px;
+      background: var(--gold-soft);
+      border: 1px solid var(--border-gold);
+      color: var(--gold);
+      font-size: 13px;
+      font-weight: 700;
+      margin-bottom: 18px;
+    }
+    .cover-h1 {
+      font-family: 'Playfair Display', 'PingFang SC', serif;
+      font-size: 62px;
+      font-weight: 800;
+      line-height: 1.06;
+      letter-spacing: -0.5px;
+      margin-bottom: 16px;
+      color: #fff;
+    }
+    .cover-h1 span { color: var(--gold); }
+    .cover-tagline {
+      font-size: 20px;
+      line-height: 1.55;
+      color: var(--soft);
+      margin-bottom: 24px;
+      max-width: 650px;
+    }
+    .cover-roadmap {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 9px;
+      margin-bottom: 30px;
+    }
+    .road-pill {
+      padding: 6px 13px;
+      border-radius: 999px;
+      background: rgba(15, 23, 42, 0.85);
+      border: 1px solid var(--border);
+      font-size: 12.5px;
+      color: #e2e8f0;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.18s;
+    }
+    .road-pill:hover { border-color: var(--gold); color: var(--gold); }
+    .road-pill b { color: var(--gold); margin-right: 4px; }
+    .cover-cta-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 12px;
+    }
+    .btn-hero-gold {
+      display: inline-flex;
+      align-items: center;
+      gap: 9px;
+      padding: 14px 26px;
+      border-radius: 14px;
+      border: none;
+      background: linear-gradient(135deg, #f5c451 0%, #e09f24 100%);
+      color: #080b14;
+      font-size: 15px;
+      font-weight: 800;
+      cursor: pointer;
+      box-shadow: 0 12px 32px rgba(245, 196, 81, 0.34);
+      transition: transform 0.18s;
+    }
+    .btn-hero-gold:hover { transform: translateY(-2px); }
+    .btn-hero-cyan {
+      display: inline-flex;
+      align-items: center;
+      gap: 9px;
+      padding: 14px 22px;
+      border-radius: 14px;
+      border: 1px solid rgba(56, 189, 248, 0.45);
+      background: rgba(56, 189, 248, 0.14);
+      color: #7dd3fc;
+      font-size: 15px;
+      font-weight: 700;
+      cursor: pointer;
+      text-decoration: none;
+      transition: all 0.18s;
+    }
+    .btn-hero-cyan:hover { background: rgba(56, 189, 248, 0.24); color: #fff; }
+
+    .cover-visual {
+      position: relative;
+      border-radius: 22px;
+      padding: 18px;
+      background: linear-gradient(160deg, rgba(245, 196, 81, 0.14), rgba(15, 23, 42, 0.92));
+      border: 1px solid rgba(245, 196, 81, 0.34);
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.5);
+    }
+    .cover-shot {
+      width: 100%;
+      border-radius: 13px;
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      display: block;
+    }
+    .cover-stat-row {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      margin-top: 14px;
+    }
+    .cstat {
+      padding: 10px 12px;
+      border-radius: 12px;
+      background: rgba(8, 12, 24, 0.85);
+      border: 1px solid var(--border);
+      text-align: center;
+    }
+    .cstat strong { display: block; font-size: 18px; color: var(--gold); font-weight: 800; }
+    .cstat span { font-size: 11px; color: var(--muted); }
+
+    /* ============== CONTENT LAYOUTS ============== */
+    .two-col {
+      display: grid;
+      grid-template-columns: 1fr 1.08fr;
+      gap: 28px;
+      align-items: center;
+    }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 20px 22px;
+    }
+    .card.gold-edge { border-color: var(--border-gold); }
+    .card.cyan-edge { border-color: rgba(56, 189, 248, 0.36); }
+    .card h3 {
+      font-size: 17px;
+      font-weight: 800;
+      margin-bottom: 10px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      color: #fff;
+    }
+    .card p, .card li {
+      font-size: 14px;
+      line-height: 1.6;
+      color: var(--soft);
+    }
+    .clean-list { list-style: none; display: flex; flex-direction: column; gap: 9px; }
+    .clean-list li { padding-left: 18px; position: relative; }
+    .clean-list li::before {
+      content: "✦";
+      position: absolute; left: 0; top: 1px;
+      color: var(--gold); font-size: 11px;
+    }
+
+    .tier-mini-row {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      margin-top: 14px;
+    }
+    .tier-mini {
+      padding: 12px;
+      border-radius: 13px;
+      background: rgba(8, 12, 24, 0.84);
+      border: 1px solid var(--border);
+    }
+    .tier-mini b { display: block; font-size: 13.5px; color: var(--gold); margin-bottom: 4px; }
+    .tier-mini span { font-size: 12px; line-height: 1.45; color: var(--muted); }
+
+    .bezel-shot {
+      background: rgba(15, 23, 42, 0.9);
+      border: 1px solid rgba(245, 196, 81, 0.32);
+      border-radius: 18px;
+      padding: 12px;
+      box-shadow: 0 22px 52px rgba(0, 0, 0, 0.48);
+    }
+    .bezel-dots {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      margin-bottom: 9px;
+      padding: 0 4px;
+    }
+    .bezel-dots i { width: 9px; height: 9px; border-radius: 50%; display: block; }
+    .bezel-dots span { margin-left: 8px; font-family: 'JetBrains Mono', monospace; font-size: 11px; color: var(--muted); }
+    .bezel-shot img { width: 100%; border-radius: 11px; display: block; }
+
+    /* Slide 3: Architecture 3 layers */
+    .arch-stack {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 18px;
+      margin-bottom: 18px;
+    }
+    .arch-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .arch-num {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 11.5px;
+      font-weight: 700;
+      color: var(--cyan);
+      letter-spacing: 0.8px;
+    }
+    .arch-card h3 { font-size: 18px; font-weight: 800; color: #fff; }
+    .tag-wrap { display: flex; flex-wrap: wrap; gap: 7px; margin-top: 4px; }
+    .tech-tag {
+      font-size: 11.5px;
+      font-weight: 700;
+      padding: 4px 10px;
+      border-radius: 8px;
+      background: rgba(56, 189, 248, 0.12);
+      border: 1px solid rgba(56, 189, 248, 0.28);
+      color: #bae6fd;
+    }
+    .tech-tag.gold {
+      background: var(--gold-soft);
+      border-color: var(--border-gold);
+      color: #fde68a;
+    }
+    .evo-bar {
+      display: grid;
+      grid-template-columns: 1fr auto 1fr auto 1.2fr;
+      align-items: center;
+      gap: 14px;
+      padding: 16px 20px;
+      border-radius: 16px;
+      background: rgba(15, 23, 42, 0.78);
+      border: 1px solid var(--border-gold);
+    }
+    .evo-step b { display: block; font-size: 13.5px; color: #fff; margin-bottom: 3px; }
+    .evo-step span { font-size: 12px; color: var(--muted); }
+    .evo-step.win b { color: var(--gold); }
+    .evo-arrow { font-size: 22px; color: var(--gold); font-weight: 800; }
+
+    /* Slide 4: 5 Agents */
+    .agents-5 {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 14px;
+    }
+    .ag-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 18px 16px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      min-height: 365px;
+      position: relative;
+    }
+    .ag-card.highlight {
+      border-color: var(--border-gold);
+      background: linear-gradient(170deg, rgba(245, 196, 81, 0.14), rgba(15, 23, 42, 0.92));
+    }
+    .ag-step-num {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--gold);
+      margin-bottom: 10px;
+    }
+    .ag-icon {
+      width: 48px; height: 48px;
+      border-radius: 14px;
+      display: grid; place-items: center;
+      font-size: 24px;
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid var(--border);
+      margin-bottom: 12px;
+    }
+    .ag-card h3 { font-size: 16px; font-weight: 800; color: #fff; margin-bottom: 4px; }
+    .ag-engine { font-size: 11.5px; font-weight: 700; color: var(--cyan); margin-bottom: 10px; }
+    .ag-desc { font-size: 13px; line-height: 1.55; color: var(--soft); flex: 1; }
+    .ag-io {
+      margin-top: 12px;
+      padding-top: 10px;
+      border-top: 1px solid rgba(148, 163, 184, 0.15);
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 11px;
+      color: #fde68a;
+    }
+
+    /* Slide 5: Principles 2x2 */
+    .prin-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 18px;
+    }
+    .prin-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 22px 24px;
+    }
+    .prin-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 10px;
+    }
+    .prin-head h3 { font-size: 18px; font-weight: 800; color: #fff; }
+    .prin-tag {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 11px;
+      font-weight: 700;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: var(--gold-soft);
+      color: var(--gold);
+    }
+    .prin-card p { font-size: 14px; line-height: 1.62; color: var(--soft); margin-bottom: 10px; }
+    .prin-formula {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 12px;
+      color: #7dd3fc;
+      background: rgba(5, 9, 18, 0.85);
+      padding: 9px 12px;
+      border-radius: 10px;
+      border: 1px solid rgba(56, 189, 248, 0.25);
+    }
+
+    /* Slide 6: Neo4j */
+    .neo-grid {
+      display: grid;
+      grid-template-columns: 1.05fr 1fr;
+      gap: 24px;
+      align-items: stretch;
+    }
+    .neo-svg-box {
+      background: radial-gradient(circle at 50% 45%, #111c36 0%, #070b15 100%);
+      border: 1px solid rgba(56, 189, 248, 0.34);
+      border-radius: 18px;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+    .neo-svg-box svg { width: 100%; height: 360px; display: block; }
+    .neo-roles { display: flex; flex-direction: column; gap: 12px; justify-content: center; }
+    .neo-role {
+      padding: 15px 18px;
+      border-radius: 15px;
+      background: var(--card);
+      border: 1px solid var(--border);
+    }
+    .neo-role h4 { font-size: 15px; font-weight: 800; color: var(--gold); margin-bottom: 5px; }
+    .neo-role p { font-size: 13.5px; line-height: 1.55; color: var(--soft); }
+    .neo-honest {
+      padding: 12px 15px;
+      border-radius: 13px;
+      background: rgba(52, 211, 153, 0.10);
+      border: 1px solid rgba(52, 211, 153, 0.34);
+      font-size: 12.5px;
+      color: #a7f3d0;
+      line-height: 1.5;
+    }
+
+    /* Slide 7: Closing & Demo */
+    .bench-row {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 12px;
+      margin: 16px 0 22px;
+    }
+    .bench-box {
+      padding: 14px;
+      border-radius: 14px;
+      background: rgba(8, 12, 24, 0.85);
+      border: 1px solid var(--border);
+      text-align: center;
+    }
+    .bench-box strong { display: block; font-size: 24px; color: var(--gold); font-weight: 900; }
+    .bench-box span { font-size: 12px; color: var(--soft); }
+
+    /* ============== BOTTOM PRESENTER DOCK ============== */
+    .hud-bottom {
+      position: fixed;
+      bottom: 0; left: 0; right: 0;
+      z-index: 40;
+      height: 64px;
+      padding: 0 24px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: rgba(6, 9, 18, 0.82);
+      backdrop-filter: blur(16px);
+      border-top: 1px solid rgba(148, 163, 184, 0.14);
+    }
+    .nav-controls { display: flex; align-items: center; gap: 10px; }
+    .slide-dots { display: flex; align-items: center; gap: 8px; }
+    .sdot {
+      width: 10px; height: 10px;
+      border-radius: 999px;
+      border: none;
+      background: rgba(148, 163, 184, 0.32);
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+    .sdot.active { width: 28px; background: var(--gold); }
+    .pitch-timer-btn {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 13px;
+      font-weight: 700;
+      padding: 7px 14px;
+      border-radius: 10px;
+      border: 1px solid var(--border-gold);
+      background: var(--gold-soft);
+      color: var(--gold);
+      cursor: pointer;
+    }
+    .pitch-timer-btn.warn { border-color: var(--rose); color: var(--rose); background: rgba(251, 113, 133, 0.14); }
+
+    /* PDF Export Overlay */
+    .pdf-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 120;
+      background: rgba(4, 7, 15, 0.86);
+      backdrop-filter: blur(10px);
+      display: none;
+      place-items: center;
+    }
+    .pdf-overlay.open { display: grid; }
+    .pdf-modal {
+      padding: 28px 36px;
+      border-radius: 20px;
+      background: #10182b;
+      border: 1px solid var(--border-gold);
+      text-align: center;
+      min-width: 340px;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.65);
+    }
+    .pdf-modal h4 { font-size: 18px; margin-bottom: 10px; color: #fff; }
+    .pdf-modal p { font-size: 13.5px; color: var(--muted); margin-bottom: 14px; }
+    .pdf-bar { width: 100%; height: 8px; border-radius: 999px; background: rgba(148, 163, 184, 0.2); overflow: hidden; }
+    .pdf-bar-fill { height: 100%; width: 0%; background: linear-gradient(90deg, #f5c451, #38bdf8); transition: width 0.2s ease; }
+
+    /* Hidden off-screen 1:1 export stage for razor-sharp PDF capture */
+    #pdfStageHost {
+      position: fixed;
+      left: -99999px;
+      top: 0;
+      width: 1280px;
+      height: 720px;
+      overflow: hidden;
+      pointer-events: none;
+    }
+
+    /* Native Print PDF fallback */
+    @media print {
+      @page { size: 1280px 720px landscape; margin: 0; }
+      html, body { height: auto; overflow: visible; background: #070b15 !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+      .hud-top, .hud-bottom, .pdf-overlay { display: none !important; }
+      .stage-viewport { position: static; padding: 0; display: block; }
+      .deck-scaler { transform: none !important; width: 1280px !important; height: auto !important; box-shadow: none; overflow: visible; }
+      .slide { position: relative !important; display: flex !important; page-break-after: always; break-after: page; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- ============== TOP HUD ============== -->
+  <header class="hud-top">
+    <a href="/" class="hud-brand">
+      <span class="hud-brand-icon">🎹</span>
+      <span>AI Music to Piano</span>
+    </a>
+    <div class="hud-actions">
+      <div class="lang-pill" role="group" aria-label="Language">
+        <button class="lang-btn active" data-lang="zh">中文</button>
+        <button class="lang-btn" data-lang="ja">日本語</button>
+        <button class="lang-btn" data-lang="en">EN</button>
+      </div>
+      <button class="hud-btn gold" id="topPdfBtn" type="button">
+        <span>⬇</span>
+        <span data-i18n="btn_pdf">下载 PDF</span>
+      </button>
+      <button class="hud-btn" id="fullscreenBtn" type="button">
+        <span>⛶</span>
+        <span data-i18n="btn_fs">全屏</span>
+      </button>
+      <a href="/" class="hud-btn">
+        <span>🎹</span>
+        <span data-i18n="btn_demo">在线演示</span>
+      </a>
+    </div>
+  </header>
+
+  <!-- ============== 16:9 SLIDE DECK STAGE ============== -->
+  <main class="stage-viewport">
+    <div class="deck-scaler" id="deckScaler">
+
+      <!-- SLIDE 1: COVER -->
+      <section class="slide cover-slide active" data-slide="0">
+        <div class="cover-grid">
+          <div>
+            <div class="cover-eyebrow">✦ <span data-i18n="s1_eyebrow">Hackathon 3 分钟演讲 Deck · 多智能体 × Neo4j</span></div>
+            <h1 class="cover-h1">AI Music to <span>Piano</span></h1>
+            <p class="cover-tagline" data-i18n="s1_tagline">听辨任意音乐主旋律，由 405B 旗舰大模型、钢琴教授 Agent 与 Neo4j 乐理图谱重新谱写真正动听的独奏钢琴谱。</p>
+
+            <div class="cover-roadmap">
+              <button class="road-pill" data-jump="1" type="button"><b>01</b><span data-i18n="nav_t1">项目是什么</span></button>
+              <button class="road-pill" data-jump="2" type="button"><b>02</b><span data-i18n="nav_t2">怎么做出来</span></button>
+              <button class="road-pill" data-jump="3" type="button"><b>03</b><span data-i18n="nav_t3">用了哪些 Agent</span></button>
+              <button class="road-pill" data-jump="4" type="button"><b>04</b><span data-i18n="nav_t4">核心原理</span></button>
+              <button class="road-pill" data-jump="5" type="button"><b>05</b><span data-i18n="nav_t5">Neo4j 的功能</span></button>
+            </div>
+
+            <div class="cover-cta-row">
+              <button class="btn-hero-gold" id="coverStartBtn" type="button">
+                <span>▶</span>
+                <span data-i18n="s1_start">开始 3 分钟演讲</span>
+              </button>
+              <button class="btn-hero-cyan" id="coverPdfBtn" type="button">
+                <span>⬇</span>
+                <span data-i18n="s1_pdf">一键下载 PDF 演讲稿</span>
+              </button>
+              <a href="/" class="btn-hero-cyan" style="border-color:rgba(245,196,81,0.38); color:#fde68a; background:rgba(245,196,81,0.10);">
+                <span>🎹</span>
+                <span data-i18n="s1_open_app">打开实时 Demo</span>
+              </a>
+            </div>
+          </div>
+
+          <div class="cover-visual">
+            <img src="/assets/studio_recompose.png" alt="AI Music to Piano Studio" class="cover-shot" />
+            <div class="cover-stat-row">
+              <div class="cstat"><strong>5 Agents</strong><span data-i18n="s1_st1">多智能体协同重谱</span></div>
+              <div class="cstat"><strong>405B</strong><span data-i18n="s1_st2">Nebius 旗舰和声</span></div>
+              <div class="cstat"><strong>3 Tiers</strong><span data-i18n="s1_st3">入门 · 简单 · 高阶</span></div>
+            </div>
+          </div>
+        </div>
+        <div class="s-foot">
+          <span>AI Music to Piano · Hackathon Presentation</span>
+          <span data-i18n="s1_hint">键盘 ← / → 翻页 · 右上角支持 中 / 日 / 英 实时切换与 PDF 导出 · 1 / 7</span>
+        </div>
+      </section>
+
+      <!-- SLIDE 2: 01 WHAT IS IT (HACKATHON PROJECT & PAIN POINT) -->
+      <section class="slide" data-slide="1">
+        <div class="s-head">
+          <div>
+            <div class="s-kicker">01 · <span data-i18n="s2_kicker">黑客松项目定位 · WHAT IS IT</span></div>
+            <h2 class="s-title" data-i18n="s2_title">AI Music to Piano 是什么？</h2>
+            <p class="s-sub" data-i18n="s2_sub">把「听起来很棒、但没人写谱」的 AI 音乐与流行曲，重塑为人人能弹、单独也好听的钢琴独奏谱</p>
+          </div>
+          <span class="time-badge">⏱ 0:20 – 0:50 (30s)</span>
+        </div>
+
+        <div class="s-body">
+          <div class="two-col">
+            <div style="display:flex; flex-direction:column; gap:14px;">
+              <div class="card">
+                <h3>⚡ <span data-i18n="s2_p_title">现有 AI 扒谱的 3 大痛点</span></h3>
+                <ul class="clean-list">
+                  <li data-i18n="s2_p1">直接转 MIDI 杂音多、节奏碎，单独用钢琴弹出来「难听、生硬」。</li>
+                  <li data-i18n="s2_p2">原曲调性常带 4–6 个黑键（黑键数过多），新手根本无从下手。</li>
+                  <li data-i18n="s2_p3">缺乏分级编配：要么简陋到干瘪，要么复杂到出现超八度无法演奏的手距。</li>
+                </ul>
+              </div>
+
+              <div class="card gold-edge">
+                <h3>✨ <span data-i18n="s2_s_title">我们的破局思路：提取主旋律 → AI 重新谱曲</span></h3>
+                <p data-i18n="s2_s_desc">不再机械复刻噪点 MIDI，而是先听清原曲歌唱主旋律，再由多智能体与钢琴教授按三种演奏水平重新编曲配和声，并智能减少黑键数：</p>
+                <div class="tier-mini-row">
+                  <div class="tier-mini"><b data-i18n="t1_name">🌱 入门演奏</b><span data-i18n="t1_short">纯净单音主旋律 + 温暖根音五度</span></div>
+                  <div class="tier-mini"><b data-i18n="t2_name">✨ 简单演奏</b><span data-i18n="t2_short">柔和三六度双音 + 抒情分解琶音</span></div>
+                  <div class="tier-mini"><b data-i18n="t3_name">🎼 高阶演奏</b><span data-i18n="t3_short">三声部和弦八度 + 跨八度浪漫琶音</span></div>
+                </div>
+              </div>
+            </div>
+
+            <div class="bezel-shot">
+              <div class="bezel-dots">
+                <i style="background:#fb7185"></i><i style="background:#f5c451"></i><i style="background:#34d399"></i>
+                <span>localhost:8080 · Live Studio Output</span>
+              </div>
+              <img src="/assets/studio_recompose.png" alt="Live Re-Composition Studio" />
+            </div>
+          </div>
+        </div>
+        <div class="s-foot">
+          <span>AI Music to Piano · 01 Project Overview</span>
+          <span>2 / 7</span>
+        </div>
+      </section>
+
+      <!-- SLIDE 3: 02 HOW WE BUILT IT -->
+      <section class="slide" data-slide="2">
+        <div class="s-head">
+          <div>
+            <div class="s-kicker">02 · <span data-i18n="s3_kicker">工程实现 · HOW WE BUILT IT</span></div>
+            <h2 class="s-title" data-i18n="s3_title">我们是怎么做出来的？</h2>
+            <p class="s-sub" data-i18n="s3_sub">三层端到端全栈架构：高精度音频听觉 + Nebius 405B 大脑 & Neo4j 图谱 + 浏览器音乐会级交互舞台</p>
+          </div>
+          <span class="time-badge">⏱ 0:50 – 1:15 (25s)</span>
+        </div>
+
+        <div class="s-body">
+          <div class="arch-stack">
+            <div class="arch-card">
+              <span class="arch-num">LAYER 01 · HEARING</span>
+              <h3 data-i18n="s3_l1_title">🎧 音频听辨与主旋律抽取</h3>
+              <p style="font-size:13.5px; color:var(--soft); line-height:1.55;" data-i18n="s3_l1_desc">双引擎听音（ByteDance 高精度钢琴 F1=96.77% / Basic Pitch ONNX），配合 IOI 防倍速节拍网格与 24 大小调自然音阶检测。</p>
+              <div class="tag-wrap">
+                <span class="tech-tag">ByteDance Piano</span>
+                <span class="tech-tag">Basic Pitch ONNX</span>
+                <span class="tech-tag">Librosa IOI Grid</span>
+                <span class="tech-tag">Demucs (Optional)</span>
+              </div>
+            </div>
+
+            <div class="arch-card" style="border-color:var(--border-gold);">
+              <span class="arch-num" style="color:var(--gold);">LAYER 02 · BRAIN & GRAPH</span>
+              <h3 data-i18n="s3_l2_title">🧠 多智能体重谱 × Neo4j</h3>
+              <p style="font-size:13.5px; color:var(--soft); line-height:1.55;" data-i18n="s3_l2_desc">基于 FastAPI + SSE 流式编排 5 个智能体：Nebius 旗舰 405B 负责和声创意，Neo4j 乐理图谱约束织体与降黑键移调，music21 做确定性编译。</p>
+              <div class="tag-wrap">
+                <span class="tech-tag gold">Hermes-4-405B</span>
+                <span class="tech-tag gold">Neo4j GraphRAG</span>
+                <span class="tech-tag">FastAPI SSE</span>
+                <span class="tech-tag">music21</span>
+              </div>
+            </div>
+
+            <div class="arch-card">
+              <span class="arch-num">LAYER 03 · STAGE & SOUND</span>
+              <h3 data-i18n="s3_l3_title">🎹 演奏工坊与音画交互</h3>
+              <p style="font-size:13.5px; color:var(--soft); line-height:1.55;" data-i18n="s3_l3_desc">三幕式沉浸前端：独立上传页 → 5-Agent 音浪律动剧场（边转边听原曲）→ OSMD 五线谱 + Salamander 大三角钢琴 + 中日英三语切换。</p>
+              <div class="tag-wrap">
+                <span class="tech-tag">OSMD SVG</span>
+                <span class="tech-tag">Tone.js Transport</span>
+                <span class="tech-tag">WebAudio FFT</span>
+                <span class="tech-tag gold">ZH / JA / EN</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="evo-bar">
+            <div class="evo-step">
+              <b data-i18n="s3_e1_t">v1 · 原始音频直转 MIDI</b>
+              <span data-i18n="s3_e1_d">碎音杂乱、伴奏刺耳、单独不好听</span>
+            </div>
+            <div class="evo-arrow">➔</div>
+            <div class="evo-step">
+              <b data-i18n="s3_e2_t">v2 · 旋律清洗 + 30B 编配</b>
+              <span data-i18n="s3_e2_d">拍子变稳，但三和弦干瘪缺乏色彩</span>
+            </div>
+            <div class="evo-arrow">➔</div>
+            <div class="evo-step win">
+              <b data-i18n="s3_e3_t">v3 · 405B 重谱 + 钢琴教授终审</b>
+              <span data-i18n="s3_e3_d">色彩七九和弦、斜杠低音、滚奏琶音与三版分层，真正好听！</span>
+            </div>
+          </div>
+        </div>
+        <div class="s-foot">
+          <span>AI Music to Piano · 02 Architecture & Build Journey</span>
+          <span>3 / 7</span>
+        </div>
+      </section>
+
+      <!-- SLIDE 4: 03 WHICH AGENTS -->
+      <section class="slide" data-slide="3">
+        <div class="s-head">
+          <div>
+            <div class="s-kicker">03 · <span data-i18n="s4_kicker">多智能体协作 · MULTI-AGENT PIPELINE</span></div>
+            <h2 class="s-title" data-i18n="s4_title">系统里用了哪些 Agent？</h2>
+            <p class="s-sub" data-i18n="s4_sub">5 个职责分明的音乐智能体接力协作，并在转换剧场中实时呈现每个 Agent 的思考与动画</p>
+          </div>
+          <span class="time-badge">⏱ 1:15 – 1:45 (30s)</span>
+        </div>
+
+        <div class="s-body">
+          <div class="agents-5">
+            <div class="ag-card">
+              <div>
+                <div class="ag-step-num">AGENT 01</div>
+                <div class="ag-icon">🎧</div>
+                <h3 data-i18n="a1_name">Melody Extractor</h3>
+                <div class="ag-engine">ByteDance / Basic Pitch</div>
+                <p class="ag-desc" data-i18n="a1_desc">聆听原曲频谱，剔除延音误触发与伴奏串扰，提取干净、可哼唱的 8 分主旋律线与准确调性 BPM。</p>
+              </div>
+              <div class="ag-io" data-i18n="a1_io">输出：纯净主旋律 + 调性 + 节拍</div>
+            </div>
+
+            <div class="ag-card highlight">
+              <div>
+                <div class="ag-step-num">AGENT 02</div>
+                <div class="ag-icon">🎼</div>
+                <h3 data-i18n="a2_name">Harmony Composer</h3>
+                <div class="ag-engine">Nebius Hermes-4-405B</div>
+                <p class="ag-desc" data-i18n="a2_desc">化身电影钢琴作曲家，围绕主旋律重编色彩和声进行（Am9、Fmaj7、G/B、E7sus4）与四段式结构。</p>
+              </div>
+              <div class="ag-io" data-i18n="a2_io">输出：扩展色彩和声 + 段落划分</div>
+            </div>
+
+            <div class="ag-card">
+              <div>
+                <div class="ag-step-num">AGENT 03</div>
+                <div class="ag-icon">🎹</div>
+                <h3 data-i18n="a3_name">Piano Arranger</h3>
+                <div class="ag-engine">Hermes-405B × Neo4j</div>
+                <p class="ag-desc" data-i18n="a3_desc">按「入门 / 简单 / 高阶」检索 Neo4j 合法织体库，谱写右手双音/三声部/八度与左手顺滑伴奏。</p>
+              </div>
+              <div class="ag-io" data-i18n="a3_io">输出：三版双手钢琴编曲方案</div>
+            </div>
+
+            <div class="ag-card highlight">
+              <div>
+                <div class="ag-step-num">AGENT 04</div>
+                <div class="ag-icon">👨‍🏫</div>
+                <h3 data-i18n="a4_name">Piano Professor</h3>
+                <div class="ag-engine">405B + Conservatory Rules</div>
+                <p class="ag-desc" data-i18n="a4_desc">音乐学院级终审：核验旋律-和弦协和度、清除小二度撞音、约束 ≤12 半音可弹手距与连奏呼吸。</p>
+              </div>
+              <div class="ag-io" data-i18n="a4_io">输出：精修终谱 + 教授评语</div>
+            </div>
+
+            <div class="ag-card">
+              <div>
+                <div class="ag-step-num">AGENT 05</div>
+                <div class="ag-icon">✨</div>
+                <h3 data-i18n="a5_name">Staff Compiler</h3>
+                <div class="ag-engine">music21 Deterministic</div>
+                <p class="ag-desc" data-i18n="a5_desc">零幻觉确定性排版与移调，注入 18ms 滚奏和弦、主旋律突出力度与踏板延音，导出 MusicXML / MIDI。</p>
+              </div>
+              <div class="ag-io" data-i18n="a5_io">输出：大谱表 + 演奏音源流</div>
+            </div>
+          </div>
+        </div>
+        <div class="s-foot">
+          <span>AI Music to Piano · 03 Five-Agent Crew</span>
+          <span>4 / 7</span>
+        </div>
+      </section>
+
+      <!-- SLIDE 5: 04 CORE PRINCIPLES -->
+      <section class="slide" data-slide="4">
+        <div class="s-head">
+          <div>
+            <div class="s-kicker">04 · <span data-i18n="s5_kicker">核心技术原理 · HOW IT WORKS</span></div>
+            <h2 class="s-title" data-i18n="s5_title">为什么重谱出来「真正好听」？</h2>
+            <p class="s-sub" data-i18n="s5_sub">把 AI 的「创意决策」与数学乐理的「确定性约束」解耦，攻克 4 个决定听感的核心环节</p>
+          </div>
+          <span class="time-badge">⏱ 1:45 – 2:15 (30s)</span>
+        </div>
+
+        <div class="s-body">
+          <div class="prin-grid">
+            <div class="prin-card">
+              <div class="prin-head">
+                <h3 data-i18n="p1_t">1. IOI 锁定节拍 + 歌唱顶音提取</h3>
+                <span class="prin-tag">ACOUSTIC LOCK</span>
+              </div>
+              <p data-i18n="p1_d">基于真实音符起音间隔（IOI）计算圆周相干性，杜绝慢歌倍速误判；8 分歌唱顶音槽位彻底消除踏板延音导致的假重复音。</p>
+              <div class="prin-formula">BPM = argmax(0.48·R₈ + 0.30·R₄ + 0.22·R₁₆) · Key = Chroma + Diatonic_Coverage</div>
+            </div>
+
+            <div class="prin-card" style="border-color:var(--border-gold);">
+              <div class="prin-head">
+                <h3 data-i18n="p2_t">2. 405B 色彩和声 + 协和度守卫</h3>
+                <span class="prin-tag">HARMONIC COLOR</span>
+              </div>
+              <p data-i18n="p2_d">405B 模型将干瘪三和弦升级为七/九和弦与斜杠低音（如 Am9 → Am/G → Fmaj7 → E7sus4），并由乐理评分器逐小节校验与强拍旋律的协和度。</p>
+              <div class="prin-formula">Am → Am/G → Fmaj7 → Dm7 → E7sus4 → E7  (Stepwise Bass Voice Leading)</div>
+            </div>
+
+            <div class="prin-card">
+              <div class="prin-head">
+                <h3 data-i18n="p3_t">3. 钢琴物理声部与音乐会表现力</h3>
+                <span class="prin-tag">CONCERT PHYSICS</span>
+              </div>
+              <p data-i18n="p3_d">左手高音动态避让右手最低音（防混浊打架）；第 1 拍多音和弦施加 18ms 上行滚奏；右手歌唱力度恒高于左手，并叠加 4 小节乐句呼吸起伏。</p>
+              <div class="prin-formula">LH_ceiling = min(65, RH_min - 2) · Roll = +18ms/voice · Vel(RH 0.84) &gt; Vel(LH 0.47)</div>
+            </div>
+
+            <div class="prin-card">
+              <div class="prin-head">
+                <h3 data-i18n="p4_t">4. 创意与编译分离（零拍子幻觉）</h3>
+                <span class="prin-tag">DETERMINISTIC</span>
+              </div>
+              <p data-i18n="p4_d">LLM 不直接手写底层 XML，只输出结构化和声与织体决策；所有 4.0 拍时值校验、等音拼写（升/降号）与一键移调均由 music21 确定性完成。</p>
+              <div class="prin-formula">LLM (Creative Plan) ──► Professor Guard ──► music21 (Exact 4.0 Beats &amp; MusicXML)</div>
+            </div>
+          </div>
+        </div>
+        <div class="s-foot">
+          <span>AI Music to Piano · 04 Algorithmic & Musical Principles</span>
+          <span>5 / 7</span>
+        </div>
+      </section>
+
+      <!-- SLIDE 6: 05 NEO4J ROLE -->
+      <section class="slide" data-slide="5">
+        <div class="s-head">
+          <div>
+            <div class="s-kicker">05 · <span data-i18n="s6_kicker">知识图谱价值 · ROLE OF NEO4J</span></div>
+            <h2 class="s-title" data-i18n="s6_title">Neo4j 在系统里到底起到了什么功能？</h2>
+            <p class="s-sub" data-i18n="s6_sub">不强行炫技——只把图数据库用在「编曲检索约束、播放实时和声导航、多曲目知识沉淀」三个真实环节</p>
+          </div>
+          <span class="time-badge">⏱ 2:15 – 2:45 (30s)</span>
+        </div>
+
+        <div class="s-body">
+          <div class="neo-grid">
+            <div class="neo-svg-box">
+              <svg viewBox="0 0 560 350" xmlns="http://www.w3.org/2000/svg">
+                <defs>
+                  <marker id="arrGold" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto">
+                    <path d="M0,0 L8,4 L0,8 Z" fill="#f5c451"/>
+                  </marker>
+                  <marker id="arrCyan" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto">
+                    <path d="M0,0 L8,4 L0,8 Z" fill="#38bdf8"/>
+                  </marker>
+                </defs>
+                <!-- Edges -->
+                <line x1="110" y1="175" x2="225" y2="75" stroke="#f5c451" stroke-width="2" marker-end="url(#arrGold)"/>
+                <text x="148" y="110" fill="#fde68a" font-size="10.5" font-family="JetBrains Mono">IN_KEY</text>
+
+                <line x1="305" y1="65" x2="430" y2="65" stroke="#34d399" stroke-width="2.2" stroke-dasharray="5,4" marker-end="url(#arrCyan)"/>
+                <text x="320" y="53" fill="#6ee7b7" font-size="10" font-family="JetBrains Mono">EASIER_TRANSPOSE (-5 ♭)</text>
+
+                <line x1="115" y1="185" x2="225" y2="185" stroke="#a78bfa" stroke-width="2" marker-end="url(#arrCyan)"/>
+                <text x="135" y="176" fill="#ddd6fe" font-size="10.5" font-family="JetBrains Mono">USES_CHORD</text>
+
+                <line x1="310" y1="185" x2="430" y2="185" stroke="#38bdf8" stroke-width="2.5" marker-end="url(#arrCyan)"/>
+                <text x="326" y="175" fill="#7dd3fc" font-size="10" font-family="JetBrains Mono">PROGRESSES_TO</text>
+
+                <line x1="270" y1="215" x2="270" y2="270" stroke="#38bdf8" stroke-width="2" marker-end="url(#arrCyan)"/>
+                <text x="278" y="248" fill="#7dd3fc" font-size="10" font-family="JetBrains Mono">APPLIES_PATTERN</text>
+
+                <line x1="325" y1="295" x2="430" y2="295" stroke="#f5c451" stroke-width="2" marker-end="url(#arrGold)"/>
+                <text x="342" y="285" fill="#fde68a" font-size="10" font-family="JetBrains Mono">REQUIRES</text>
+
+                <!-- Nodes -->
+                <g transform="translate(75,180)">
+                  <circle r="38" fill="#1e293b" stroke="#f5c451" stroke-width="2.5"/>
+                  <text y="-4" text-anchor="middle" fill="#fff" font-size="13" font-weight="800">Song</text>
+                  <text y="13" text-anchor="middle" fill="#f5c451" font-size="10.5">上传曲目</text>
+                </g>
+
+                <g transform="translate(268,65)">
+                  <rect x="-46" y="-24" width="92" height="48" rx="12" fill="#172554" stroke="#f5c451" stroke-width="2"/>
+                  <text y="-3" text-anchor="middle" fill="#fff" font-size="12.5" font-weight="800">Key: Db</text>
+                  <text y="13" text-anchor="middle" fill="#fde68a" font-size="10">5 降号 · 难</text>
+                </g>
+
+                <g transform="translate(476,65)">
+                  <rect x="-48" y="-24" width="96" height="48" rx="12" fill="#064e3b" stroke="#34d399" stroke-width="2"/>
+                  <text y="-3" text-anchor="middle" fill="#fff" font-size="12.5" font-weight="800">EasyKey: C</text>
+                  <text y="13" text-anchor="middle" fill="#6ee7b7" font-size="10">0 黑键 · 推荐</text>
+                </g>
+
+                <g transform="translate(268,185)">
+                  <circle r="34" fill="#f5c451" stroke="#fff" stroke-width="2.2"/>
+                  <text y="-3" text-anchor="middle" fill="#090d16" font-size="13.5" font-weight="900">Am9</text>
+                  <text y="12" text-anchor="middle" fill="#334155" font-size="10" font-weight="700">当前 (i)</text>
+                </g>
+
+                <g transform="translate(476,185)">
+                  <circle r="34" fill="#1e3a5f" stroke="#38bdf8" stroke-width="2.2"/>
+                  <text y="-3" text-anchor="middle" fill="#fff" font-size="13.5" font-weight="800">Fmaj7</text>
+                  <text y="12" text-anchor="middle" fill="#7dd3fc" font-size="10">下一预告 (VI)</text>
+                </g>
+
+                <g transform="translate(268,295)">
+                  <rect x="-64" y="-24" width="128" height="48" rx="12" fill="#0f172a" stroke="#38bdf8" stroke-width="2"/>
+                  <text y="-3" text-anchor="middle" fill="#fff" font-size="11.5" font-weight="800">L3_CONCERT_WAVE</text>
+                  <text y="13" text-anchor="middle" fill="#7dd3fc" font-size="10">Neo4j 伴奏织体</text>
+                </g>
+
+                <g transform="translate(476,295)">
+                  <rect x="-48" y="-24" width="96" height="48" rx="12" fill="#1e1b4b" stroke="#a78bfa" stroke-width="2"/>
+                  <text y="-3" text-anchor="middle" fill="#fff" font-size="12" font-weight="800">Technique</text>
+                  <text y="13" text-anchor="middle" fill="#ddd6fe" font-size="10">跨八度琶音</text>
+                </g>
+              </svg>
+              <div style="font-family:'JetBrains Mono',monospace; font-size:11px; color:#7dd3fc; text-align:center;">
+                21 Keys (Major+Minor) · 9 Verified Patterns · 4 Techniques · Live Song Persistence
+              </div>
+            </div>
+
+            <div class="neo-roles">
+              <div class="neo-role">
+                <h4 data-i18n="n1_t">① 编曲期（GraphRAG 乐理护栏）</h4>
+                <p data-i18n="n1_d">按当前版本（入门/简单/高阶）检索经过验证的可弹伴奏织体与指距限制，防止大模型编出反人类手距；同时沿 EASIER_TRANSPOSE_TO 边计算同调式最少黑键移调方案。</p>
+              </div>
+              <div class="neo-role">
+                <h4 data-i18n="n2_t">② 播放期（实时和声教练联动）</h4>
+                <p data-i18n="n2_d">随钢琴播放实时高亮当前和弦，沿 PROGRESSES_TO 边发射光束预告下一小节和弦，同步推进伴奏拍点；点击任意节点即可实时试听色彩和弦。</p>
+              </div>
+              <div class="neo-role">
+                <h4 data-i18n="n3_t">③ 后续扩展（跨曲目和声知识图谱）</h4>
+                <p data-i18n="n3_d">每首生成的曲目自动入库沉淀，天然支持未来「查找相似和弦进行 / 相同左手织体的曲目推荐」与个人练琴进阶路径分析。</p>
+              </div>
+              <div class="neo-honest" data-i18n="n_honest">
+                💡 诚实架构设计：若只需轻量化单机部署，系统内置同等乐理 Fallback，不启动 Neo4j 亦可无缝运行；开启 Neo4j 则解锁完整图检索与多曲目沉淀。
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="s-foot">
+          <span>AI Music to Piano · 05 Neo4j Knowledge Graph</span>
+          <span>6 / 7</span>
+        </div>
+      </section>
+
+      <!-- SLIDE 7: LIVE DEMO & CLOSING -->
+      <section class="slide" data-slide="6">
+        <div class="s-head">
+          <div>
+            <div class="s-kicker">06 · <span data-i18n="s7_kicker">实测成果与现场演示 · LIVE DEMO</span></div>
+            <h2 class="s-title" data-i18n="s7_title">真实音频实测 · 现在就听一听！</h2>
+            <p class="s-sub" data-i18n="s7_sub">上传音乐 → 边听原曲边看 5-Agent 实时重谱 → 切换三版演奏谱并导出 MusicXML / MIDI</p>
+          </div>
+          <span class="time-badge">⏱ 2:45 – 3:00 (15s)</span>
+        </div>
+
+        <div class="s-body">
+          <div class="two-col">
+            <div>
+              <div class="card gold-edge">
+                <h3>🏆 <span data-i18n="s7_m_title">真实 MP3 三版本实测对比（A 小调 · 108 BPM）</span></h3>
+                <p data-i18n="s7_m_desc">同一首音频经 5-Agent + 405B 旗舰模型重谱，主旋律契合度 100%，音符层次严格递增：</p>
+                <div class="bench-row">
+                  <div class="bench-box"><strong>102</strong><span data-i18n="s7_b1">入门演奏 · 纯净单音</span></div>
+                  <div class="bench-box"><strong>196</strong><span data-i18n="s7_b2">简单演奏 · 双音琶音</span></div>
+                  <div class="bench-box"><strong>245</strong><span data-i18n="s7_b3">高阶演奏 · 滚奏八度</span></div>
+                </div>
+                <ul class="clean-list">
+                  <li data-i18n="s7_f1">支持 45s 快速预览与一键升级全曲重谱</li>
+                  <li data-i18n="s7_f2">支持改参数确认重谱、暂停/继续/停止即时响应</li>
+                  <li data-i18n="s7_f3">完整中 / 日 / 英三语界面，一键导出标准 MusicXML 与 MIDI</li>
+                </ul>
+              </div>
+
+              <div class="cover-cta-row" style="margin-top:20px;">
+                <a href="/" class="btn-hero-gold" style="text-decoration:none;">
+                  <span>🎹</span>
+                  <span data-i18n="s7_cta_demo">进入 AI Music to Piano 现场演示</span>
+                </a>
+                <button class="btn-hero-cyan" id="endPdfBtn" type="button">
+                  <span>⬇</span>
+                  <span data-i18n="btn_pdf">下载 PDF</span>
+                </button>
+              </div>
+            </div>
+
+            <div class="bezel-shot">
+              <div class="bezel-dots">
+                <i style="background:#fb7185"></i><i style="background:#f5c451"></i><i style="background:#34d399"></i>
+                <span>AI Music to Piano · Concert Tier (C Major)</span>
+              </div>
+              <img src="/assets/studio_concert.png" alt="Concert Tier Piano Score" />
+            </div>
+          </div>
+        </div>
+        <div class="s-foot">
+          <span data-i18n="s7_thanks">感谢聆听！欢迎体验 Demo 与提问 · Thank You / ご清聴ありがとうございました</span>
+          <span>7 / 7</span>
+        </div>
+      </section>
+
+    </div>
+  </main>
+
+  <!-- ============== BOTTOM PRESENTER DOCK ============== -->
+  <footer class="hud-bottom">
+    <div class="nav-controls">
+      <button class="hud-btn" id="prevBtn" type="button">← <span data-i18n="btn_prev">上一页</span></button>
+      <button class="hud-btn" id="nextBtn" type="button"><span data-i18n="btn_next">下一页</span> →</button>
+      <span style="font-family:'JetBrains Mono',monospace; font-size:12.5px; color:var(--muted); margin-left:6px;" id="slideCounter">1 / 7</span>
+    </div>
+
+    <div class="slide-dots" id="slideDots"></div>
+
+    <div class="nav-controls">
+      <button class="pitch-timer-btn" id="pitchTimerBtn" type="button" title="Click to start/pause 3:00 pitch timer">
+        ⏱ 03:00
+      </button>
+    </div>
+  </footer>
+
+  <!-- ============== PDF PROGRESS MODAL ============== -->
+  <div class="pdf-overlay" id="pdfOverlay">
+    <div class="pdf-modal">
+      <h4 data-i18n="pdf_gen_title">正在生成高清 16:9 PDF...</h4>
+      <p id="pdfStatusText">1 / 7</p>
+      <div class="pdf-bar"><div class="pdf-bar-fill" id="pdfBarFill"></div></div>
+    </div>
+  </div>
+  <div id="pdfStageHost"></div>
+
+<script>
+(() => {
+  /* =====================================================================
+     1. FULL TRILINGUAL DICTIONARY (ZH / JA / EN)
+     ===================================================================== */
+  const I18N = {
+    zh: {
+      btn_pdf: "下载 PDF",
+      btn_fs: "全屏",
+      btn_demo: "在线演示",
+      btn_prev: "上一页",
+      btn_next: "下一页",
+      s1_eyebrow: "Hackathon 3 分钟演讲 Deck · 多智能体 × Neo4j",
+      s1_tagline: "听辨任意音乐主旋律，由 405B 旗舰大模型、钢琴教授 Agent 与 Neo4j 乐理图谱重新谱写真正动听的独奏钢琴谱。",
+      nav_t1: "项目是什么",
+      nav_t2: "怎么做出来",
+      nav_t3: "用了哪些 Agent",
+      nav_t4: "核心原理",
+      nav_t5: "Neo4j 的功能",
+      s1_start: "开始 3 分钟演讲",
+      s1_pdf: "一键下载 PDF 演讲稿",
+      s1_open_app: "打开实时 Demo",
+      s1_st1: "多智能体协同重谱",
+      s1_st2: "Nebius 旗舰和声",
+      s1_st3: "入门 · 简单 · 高阶",
+      s1_hint: "键盘 ← / → 翻页 · 支持 中 / 日 / 英 实时切换与高清 PDF 下载 · 1 / 7",
+      s2_kicker: "黑客松项目定位 · WHAT IS IT",
+      s2_title: "AI Music to Piano 是什么？",
+      s2_sub: "把「听起来很棒、但没人写谱」的 AI 音乐与流行曲，重塑为人人能弹、单独也好听的钢琴独奏谱",
+      s2_p_title: "现有 AI 扒谱的 3 大痛点",
+      s2_p1: "直接转 MIDI 杂音多、节奏碎，单独用钢琴弹出来「难听、生硬」。",
+      s2_p2: "原曲调性常带 4–6 个黑键（黑键数过多），普通爱好者根本无从下手。",
+      s2_p3: "缺乏分级编配：要么干瘪单调，要么出现超八度无法弹奏的手距。",
+      s2_s_title: "我们的破局思路：提取主旋律 → AI 重新谱曲",
+      s2_s_desc: "不再机械复刻噪点 MIDI，而是先听清原曲歌唱主旋律，再由多智能体与钢琴教授按三种演奏水平重新编曲配和声，并智能减少黑键数：",
+      t1_name: "🌱 入门演奏", t1_short: "纯净单音主旋律 + 温暖根音五度",
+      t2_name: "✨ 简单演奏", t2_short: "柔和三六度双音 + 抒情分解琶音",
+      t3_name: "🎼 高阶演奏", t3_short: "三声部和弦八度 + 跨八度浪漫琶音",
+      s3_kicker: "工程实现 · HOW WE BUILT IT",
+      s3_title: "我们是怎么做出来的？",
+      s3_sub: "三层端到端全栈架构：高精度音频听觉 + Nebius 405B 大脑 & Neo4j 图谱 + 浏览器音乐会级交互舞台",
+      s3_l1_title: "🎧 音频听辨与主旋律抽取",
+      s3_l1_desc: "双引擎听音（ByteDance 高精度钢琴 F1=96.77% / Basic Pitch ONNX），配合 IOI 防倍速节拍网格与 24 大小调自然音阶检测。",
+      s3_l2_title: "🧠 多智能体重谱 × Neo4j",
+      s3_l2_desc: "基于 FastAPI + SSE 流式编排 5 个智能体：Nebius 旗舰 405B 负责和声创意，Neo4j 乐理图谱约束织体与降黑键移调，music21 做确定性编译。",
+      s3_l3_title: "🎹 演奏工坊与音画交互",
+      s3_l3_desc: "三幕式沉浸前端：独立上传页 → 5-Agent 音浪律动剧场（边转边听原曲）→ OSMD 五线谱 + Salamander 大三角钢琴 + 中日英三语切换。",
+      s3_e1_t: "v1 · 原始音频直转 MIDI", s3_e1_d: "碎音杂乱、伴奏刺耳、单独不好听",
+      s3_e2_t: "v2 · 旋律清洗 + 30B 编配", s3_e2_d: "拍子变稳，但三和弦干瘪缺乏色彩",
+      s3_e3_t: "v3 · 405B 重谱 + 钢琴教授终审", s3_e3_d: "色彩七九和弦、斜杠低音、滚奏琶音与三版分层，真正好听！",
+      s4_kicker: "多智能体协作 · MULTI-AGENT PIPELINE",
+      s4_title: "系统里用了哪些 Agent？",
+      s4_sub: "5 个职责分明的音乐智能体接力协作，并在转换剧场中实时呈现每个 Agent 的思考与动画",
+      a1_name: "Melody Extractor", a1_desc: "聆听原曲频谱，剔除延音误触发与伴奏串扰，提取干净、可哼唱的 8 分主旋律线与准确调性 BPM。", a1_io: "输出：纯净主旋律 + 调性 + 节拍",
+      a2_name: "Harmony Composer", a2_desc: "化身电影钢琴作曲家，围绕主旋律重编色彩和声进行（Am9、Fmaj7、G/B、E7sus4）与四段式结构。", a2_io: "输出：扩展色彩和声 + 段落划分",
+      a3_name: "Piano Arranger", a3_desc: "按「入门 / 简单 / 高阶」检索 Neo4j 合法织体库，谱写右手双音/三声部/八度与左手顺滑伴奏。", a3_io: "输出：三版双手钢琴编曲方案",
+      a4_name: "Piano Professor", a4_desc: "音乐学院级终审：核验旋律-和弦协和度、清除小二度撞音、约束 ≤12 半音可弹手距与连奏呼吸。", a4_io: "输出：精修终谱 + 教授评语",
+      a5_name: "Staff Compiler", a5_desc: "零幻觉确定性排版与移调，注入 18ms 滚奏和弦、主旋律突出力度与踏板延音，导出 MusicXML / MIDI。", a5_io: "输出：大谱表 + 演奏音源流",
+      s5_kicker: "核心技术原理 · HOW IT WORKS",
+      s5_title: "为什么重谱出来「真正好听」？",
+      s5_sub: "把 AI 的「创意决策」与数学乐理的「确定性约束」解耦，攻克 4 个决定听感的核心环节",
+      p1_t: "1. IOI 锁定节拍 + 歌唱顶音提取", p1_d: "基于真实音符起音间隔（IOI）计算圆周相干性，杜绝慢歌倍速误判；8 分歌唱顶音槽位彻底消除踏板延音导致的假重复音。",
+      p2_t: "2. 405B 色彩和声 + 协和度守卫", p2_d: "405B 模型将干瘪三和弦升级为七/九和弦与斜杠低音（如 Am9 → Am/G → Fmaj7 → E7sus4），并由乐理评分器逐小节校验与强拍旋律的协和度。",
+      p3_t: "3. 钢琴物理声部与音乐会表现力", p3_d: "左手高音动态避让右手最低音（防混浊打架）；第 1 拍多音和弦施加 18ms 上行滚奏；右手歌唱力度恒高于左手，并叠加 4 小节乐句呼吸起伏。",
+      p4_t: "4. 创意与编译分离（零拍子幻觉）", p4_d: "LLM 不直接手写底层 XML，只输出结构化和声与织体决策；所有 4.0 拍时值校验、等音拼写（升/降号）与一键移调均由 music21 确定性完成。",
+      s6_kicker: "知识图谱价值 · ROLE OF NEO4J",
+      s6_title: "Neo4j 在系统里到底起到了什么功能？",
+      s6_sub: "不强行炫技——只把图数据库用在「编曲检索约束、播放实时和声导航、多曲目知识沉淀」三个真实环节",
+      n1_t: "① 编曲期（GraphRAG 乐理护栏）", n1_d: "按当前版本（入门/简单/高阶）检索经过验证的可弹伴奏织体与指距限制，防止大模型编出反人类手距；同时沿 EASIER_TRANSPOSE_TO 边计算同调式最少黑键移调方案。",
+      n2_t: "② 播放期（实时和声教练联动）", n2_d: "随钢琴播放实时高亮当前和弦，沿 PROGRESSES_TO 边发射光束预告下一小节和弦，同步推进伴奏拍点；点击任意节点即可实时试听色彩和弦。",
+      n3_t: "③ 后续扩展（跨曲目和声知识图谱）", n3_d: "每首生成的曲目自动入库沉淀，天然支持未来「查找相似和弦进行 / 相同左手织体的曲目推荐」与个人练琴进阶路径分析。",
+      n_honest: "💡 诚实架构设计：若只需轻量化单机部署，系统内置同等乐理 Fallback，不启动 Neo4j 亦可无缝运行；开启 Neo4j 则解锁完整图检索与多曲目沉淀。",
+      s7_kicker: "实测成果与现场演示 · LIVE DEMO",
+      s7_title: "真实音频实测 · 现在就听一听！",
+      s7_sub: "上传音乐 → 边听原曲边看 5-Agent 实时重谱 → 切换三版演奏谱并导出 MusicXML / MIDI",
+      s7_m_title: "真实 MP3 三版本实测对比（A 小调 · 108 BPM）",
+      s7_m_desc: "同一首音频经 5-Agent + 405B 旗舰模型重谱，主旋律契合度 100%，音符层次严格递增：",
+      s7_b1: "入门演奏 · 纯净单音", s7_b2: "简单演奏 · 双音琶音", s7_b3: "高阶演奏 · 滚奏八度",
+      s7_f1: "支持 45s 快速预览与一键升级全曲重谱",
+      s7_f2: "支持改参数确认重谱、暂停/继续/停止即时响应",
+      s7_f3: "完整中 / 日 / 英三语界面，一键导出标准 MusicXML 与 MIDI",
+      s7_cta_demo: "进入 AI Music to Piano 现场演示",
+      s7_thanks: "感谢聆听！欢迎体验 Demo 与提问 · Thank You / ご清聴ありがとうございました",
+      pdf_gen_title: "正在生成高清 16:9 PDF 演讲稿...",
+      pdf_fname: "AI_Music_to_Piano_3Min_Pitch_ZH.pdf",
+    },
+    ja: {
+      btn_pdf: "PDF ダウンロード",
+      btn_fs: "全画面",
+      btn_demo: "ライブデモ",
+      btn_prev: "前へ",
+      btn_next: "次へ",
+      s1_eyebrow: "ハッカソン 3分間プレゼン資料 ・ Multi-Agent × Neo4j",
+      s1_tagline: "あらゆる楽曲から歌う主旋律を抽出し、405B 旗艦モデル・ピアノ教授 Agent・Neo4j 楽理グラフで「本当に美しく響く」独奏ピアノ譜を再作曲します。",
+      nav_t1: "プロジェクト概要",
+      nav_t2: "作り方・構成",
+      nav_t3: "5つの Agent",
+      nav_t4: "技術原理",
+      nav_t5: "Neo4j の役割",
+      s1_start: "3分プレゼンを開始",
+      s1_pdf: "PDF 資料をダウンロード",
+      s1_open_app: "ライブデモを開く",
+      s1_st1: "マルチエージェント再編曲",
+      s1_st2: "Nebius 旗艦和声",
+      s1_st3: "入門・かんたん・上級",
+      s1_hint: "← / → キーでページ移動 ・ 右上で 日/中/英 切替と高解像度 PDF 保存が可能 ・ 1 / 7",
+      s2_kicker: "ハッカソン課題と価値 ・ WHAT IS IT",
+      s2_title: "AI Music to Piano とは？",
+      s2_sub: "楽譜のない AI 生成音楽やポップスを、誰でも弾けて単体で美しいピアノ独奏譜へ生まれ変わらせるスタジオ",
+      s2_p_title: "従来の AI 採譜が抱える 3 つの課題",
+      s2_p1: "生の MIDI 変換はノイズと細切れリズムが多く、ピアノ単体で弾くと不自然で聴きづらい。",
+      s2_p2: "原曲キーに黒鍵が 4〜6 個あると、初心者にはハードルが高すぎる。",
+      s2_p3: "レベル別編曲がなく、味気ないか、手が届かない無理な和音になりがち。",
+      s2_s_title: "解決アプローチ：主旋律抽出 → AI による「再作曲」",
+      s2_s_desc: "ノイズだらけの採譜をそのまま出さず、澄んだ主旋律を抽出した上でピアノ教授と 5-Agent が 3 段階に再編曲・黒鍵削減を行います：",
+      t1_name: "🌱 入門演奏", t1_short: "澄んだ単音メロディ＋温かなルート・5度",
+      t2_name: "✨ かんたん演奏", t2_short: "柔らかな3・6度和音＋抒情アルペジオ",
+      t3_name: "🎼 上級演奏", t3_short: "3声和音・オクターブ＋雄大な10度伴奏",
+      s3_kicker: "開発アーキテクチャ ・ HOW WE BUILT IT",
+      s3_title: "どのように作り上げたか？",
+      s3_sub: "高精度な聴音層 ＋ Nebius 405B ＆ Neo4j の頭脳層 ＋ コンサート級の演奏 UI による 3 層フルスタック構成",
+      s3_l1_title: "🎧 聴音＆主旋律抽出レイヤー",
+      s3_l1_desc: "ByteDance 高精度ピアノ採譜 (F1=96.77%) と Basic Pitch ONNX の二刀流。IOI 拍グリッドと 24 調ダイアトニック判定を搭載。",
+      s3_l2_title: "🧠 5-Agent 再編曲 × Neo4j",
+      s3_l2_desc: "FastAPI + SSE で 5 つのエージェントを連携。Nebius 旗艦 405B が色彩和声を設計し、Neo4j が伴奏型と移調経路を制約、music21 が精密出力。",
+      s3_l3_title: "🎹 演奏スタジオ＆音画体験",
+      s3_l3_desc: "3幕構成 SPA：専用アップロード → 原曲再生＆リアルタイム FFT 連動の 5-Agent 劇場 → OSMD 楽譜・Salamander グランドピアノ・3言語 UI。",
+      s3_e1_t: "v1 ・ 生 MIDI 変換", s3_e1_d: "ノイズが多く、単体演奏がぎこちない",
+      s3_e2_t: "v2 ・ 主旋律抽出 + 30B", s3_e2_d: "リズムは安定したが三和音が単調",
+      s3_e3_t: "v3 ・ 405B 再編曲 + ピアノ教授監修", s3_e3_d: "7th/9th 和音・分数コード・ロール奏法・3レベル展開で劇的に美しく！",
+      s4_kicker: "マルチエージェント構成 ・ 5-AGENT CREW",
+      s4_title: "どの Agent を使っているのか？",
+      s4_sub: "専門特化した 5 つの音楽エージェントがバトンを繋ぎ、処理中の様子をリアルタイム可視化します",
+      a1_name: "Melody Extractor", a1_desc: "音源スペクトルからペダル残響ノイズを除き、歌える 8 分主旋律ラインと調性・BPM を抽出。", a1_io: "出力：澄んだ主旋律・調・BPM",
+      a2_name: "Harmony Composer", a2_desc: "映画音楽家のように Am9・Fmaj7・G/B・E7sus4 など豊かな色彩和声と構成を再作曲。", a2_io: "出力：色彩コード進行・構成",
+      a3_name: "Piano Arranger", a3_desc: "Neo4j からレベル別の伴奏型を検索し、右手ボイシングと左手アルペジオを設計。", a3_io: "出力：3レベル両手編曲プラン",
+      a4_name: "Piano Professor", a4_desc: "音大基準で全小節を監修。短2度の濁り除去、≤12 半音の運指最適化、レガート補整を実施。", a4_io: "出力：監修済スコア・講評",
+      a5_name: "Staff Compiler", a5_desc: "ハルシネーション無しの確定コンパイル。18ms ロール奏法と強弱を付与し MusicXML/MIDI 出力。", a5_io: "出力：大譜表・ピアノ音源データ",
+      s5_kicker: "コア技術原理 ・ HOW IT WORKS",
+      s5_title: "なぜ「本当に美しいピアノ曲」になるのか？",
+      s5_sub: "AI の「音楽的創造」と楽理数学の「確定的制約」を分離し、4 つの重要課題を解決しました",
+      p1_t: "1. IOI 拍ロック＆歌唱トップライン抽出", p1_d: "実音符の発音間隔 (IOI) から円周コヒーレンスで真の BPM を特定し倍速誤認を防止。8分スロットで自然な歌い回しを抽出。",
+      p2_t: "2. 405B 色彩和声＆協和度ガード", p2_d: "405B モデルが単調な三和音を 7th/9th・分数ベース進行へ昇華。さらに強拍メロディとの協和度をアルゴリズムで全小節検証。",
+      p3_t: "3. ピアノ音響設計とコンサート表現", p3_d: "左手の最高音を右手の最低音より下に自動制限。1拍目和音に 18ms のロール奏法、右手優先バランスと 4 小節フレーズ呼吸を付与。",
+      p4_t: "4. 創造と組版の分離（拍ズレゼロ）", p4_d: "LLM は XML を直接書かず和声・伴奏設計のみ担当。4.0 拍整合・異名同音表記・ワンクリック移調は music21 が確実に処理。",
+      s6_kicker: "グラフデータベースの価値 ・ ROLE OF NEO4J",
+      s6_title: "Neo4j はどんな機能を果たしているのか？",
+      s6_sub: "形だけの導入ではなく「編曲時の楽理ガードレール・再生中の和声ガイド・楽曲横断の知識蓄積」の 3 点で活用",
+      n1_t: "① 編曲時（GraphRAG による演奏性保証）", n1_d: "入門/かんたん/上級の難易度別に検証済みの伴奏パターンと運指範囲を検索し無理な譜面を防止。さらに黒鍵を減らす最適移調ルートを算出。",
+      n2_t: "② 再生時（リアルタイム和声コーチ連動）", n2_d: "演奏に合わせて現在のコードを点灯し、PROGRESSES_TO エッジで次のコードを予告。ノードをクリックすればその場で和音を試奏可能。",
+      n3_t: "③ 今後の拡張（楽曲横断の和声ライブラリ）", n3_d: "生成した全楽曲をグラフに蓄積。将来的に「似たコード進行や同じ伴奏パターンの曲を推薦する」学習ライブラリへそのまま発展可能。",
+      n_honest: "💡 誠実な設計：軽量な単体運用では内蔵フォールバックだけで動作可能。Neo4j を繋ぐことで GraphRAG 検証と多楽曲グラフ蓄積がフル稼働します。",
+      s7_kicker: "実測ベンチマーク＆デモ ・ LIVE DEMO",
+      s7_title: "実音声ベンチマーク ・ さあ聴いてみよう！",
+      s7_sub: "楽曲アップロード → 原曲を聴きながら 5-Agent 再編曲 → 3 バージョン切替＆ MusicXML / MIDI 出力",
+      s7_m_title: "実 MP3 による 3 バージョン比較（A マイナー ・ 108 BPM）",
+      s7_m_desc: "同一楽曲を 5-Agent × Hermes-4-405B で再編曲。主旋律一致 100%、レベルごとに音密度と表現が段階的に進化：",
+      s7_b1: "入門演奏 ・ 単音主旋律", s7_b2: "かんたん演奏 ・ 和音＆琶音", s7_b3: "上級演奏 ・ ロール＆オクターブ",
+      s7_f1: "45秒クイック試聴からワンクリックでフル楽曲へ拡張",
+      s7_f2: "パラメータ変更確認モーダル、再生・一時停止・再開・停止を即時制御",
+      s7_f3: "日本語・中国語・英語の完全切替と MusicXML / MIDI エクスポート",
+      s7_cta_demo: "AI Music to Piano ライブデモへ",
+      s7_thanks: "ご清聴ありがとうございました！ライブデモとご質問をお待ちしています",
+      pdf_gen_title: "高解像度 16:9 PDF を生成しています...",
+      pdf_fname: "AI_Music_to_Piano_3Min_Pitch_JA.pdf",
+    },
+    en: {
+      btn_pdf: "Download PDF",
+      btn_fs: "Fullscreen",
+      btn_demo: "Live Demo",
+      btn_prev: "Prev",
+      btn_next: "Next",
+      s1_eyebrow: "Hackathon 3-Minute Pitch Deck · Multi-Agent × Neo4j",
+      s1_tagline: "Extracts the singing melody from any song, then re-composes genuinely moving solo piano sheet music via a 405B LLM, Piano Professor Agent & Neo4j.",
+      nav_t1: "What It Is",
+      nav_t2: "How We Built It",
+      nav_t3: "5 AI Agents",
+      nav_t4: "How It Works",
+      nav_t5: "Role of Neo4j",
+      s1_start: "Start 3-Min Pitch",
+      s1_pdf: "Download Pitch PDF",
+      s1_open_app: "Launch Live Demo",
+      s1_st1: "Multi-Agent Re-Compose",
+      s1_st2: "Nebius Flagship LLM",
+      s1_st3: "Beginner · Easy · Concert",
+      s1_hint: "Use ← / → keys · Switch ZH / JA / EN anytime & export crisp 16:9 PDF · 1 / 7",
+      s2_kicker: "HACKATHON VISION · WHAT IS IT",
+      s2_title: "What Is AI Music to Piano?",
+      s2_sub: "Turning sheet-less AI songs & pop tracks into truly musical, playable solo piano arrangements for every skill level",
+      s2_p_title: "3 Pain Points of Raw Audio-to-MIDI",
+      s2_p1: "Raw MIDI transcription is full of micro-glitches and dissonant clusters — harsh when played standalone.",
+      s2_p2: "Original keys often contain 4–6 black keys, immediately discouraging beginner & casual players.",
+      s2_p3: "No graded arrangement: either barren notes or unplayable 14-semitone hand stretches.",
+      s2_s_title: "Our Paradigm Shift: Extract Melody → Re-Compose",
+      s2_s_desc: "Instead of raw MIDI copy-paste, we isolate the true singing topline, let our 5 Agents & Piano Professor re-compose lush piano harmony across 3 tiers, and suggest fewer-black-key keys:",
+      t1_name: "🌱 Beginner", t1_short: "Pure singing melody + warm root/fifth bass",
+      t2_name: "✨ Easy", t2_short: "Gentle 3rd/6th dyads + flowing ballad arpeggios",
+      t3_name: "🎼 Concert", t3_short: "3-note voicings, octaves + sweeping 10th waves",
+      s3_kicker: "ENGINEERING STACK · HOW WE BUILT IT",
+      s3_title: "How Did We Build It?",
+      s3_sub: "End-to-end 3-layer stack: High-Res Audio Ears + Nebius 405B & Neo4j Brain + Concert-Grade Interactive Web Stage",
+      s3_l1_title: "🎧 Audio Hearing & Melody Extraction",
+      s3_l1_desc: "Dual transcription engines (ByteDance High-Res Piano F1=96.77% & Basic Pitch ONNX), IOI-locked beat tracking, and 24-key diatonic scale detection.",
+      s3_l2_title: "🧠 5-Agent Re-Composition × Neo4j",
+      s3_l2_desc: "FastAPI + SSE orchestrating 5 specialized agents: Nebius Hermes-4-405B composes rich harmony, Neo4j constrains playable patterns & key paths, music21 compiles deterministically.",
+      s3_l3_title: "🎹 Concert Studio & Live Visualizer",
+      s3_l3_desc: "3-Act SPA: Upload → Live FFT-reactive 5-Agent Theater (plays your original track!) → OSMD Grand Staff, Tone.js Salamander Piano & ZH/JA/EN i18n.",
+      s3_e1_t: "v1 · Raw MIDI Passthrough", s3_e1_d: "Noisy micro-notes, harsh standalone playback",
+      s3_e2_t: "v2 · Clean Melody + 30B LLM", s3_e2_d: "Steady rhythm, but flat basic triads",
+      s3_e3_t: "v3 · 405B Re-Compose + Piano Professor", s3_e3_d: "Extended 7th/9th chords, slash bass, rolled voicings & 3 tiers — truly musical!",
+      s4_kicker: "MULTI-AGENT ARCHITECTURE · 5 AGENTS",
+      s4_title: "Which AI Agents Power the Pipeline?",
+      s4_sub: "5 specialized musical agents collaborate in sequence, each visualized live with custom Canvas animations",
+      a1_name: "Melody Extractor", a1_desc: "Listens to audio spectrum, strips pedal ghost notes & bass bleed, isolating a clean 8th-note singing melody + Key & BPM.", a1_io: "Out: Clean Melody + Key + BPM",
+      a2_name: "Harmony Composer", a2_desc: "Acts like a film-score pianist, composing lush color chords (Am9, Fmaj7, G/B, E7sus4) & Intro/Verse/Chorus arcs.", a2_io: "Out: Extended Chords + Sections",
+      a3_name: "Piano Arranger", a3_desc: "Queries Neo4j for tier-verified accompaniment patterns & weaves idiomatic RH voicings and LH arpeggios.", a3_io: "Out: 3-Tier Two-Hand Score Plan",
+      a4_name: "Piano Professor", a4_desc: "Conservatory master review: audits melody-chord consonance, removes minor-2nd clashes, enforces ≤12-semitone spans & legato.", a4_io: "Out: Polished Score + Critique",
+      a5_name: "Staff Compiler", a5_desc: "Zero-hallucination music21 compilation: adds 18ms rolled chords, concert dynamics & pedal sustain; exports MusicXML & MIDI.", a5_io: "Out: Grand Staff + Audio Events",
+      s5_kicker: "CORE ALGORITHMS · HOW IT WORKS",
+      s5_title: "Why Does the Re-Composed Piano Sound Great?",
+      s5_sub: "Decoupling creative LLM harmony from deterministic music-theory physics solves 4 key musical challenges",
+      p1_t: "1. IOI Beat Lock & Singing Topline", p1_d: "Circular coherence over actual note inter-onset intervals prevents double-time tempo errors; 8th-note skyline prevents pedal sustain retriggers.",
+      p2_t: "2. 405B Extended Harmony + Consonance Guard", p2_d: "Hermes-4-405B upgrades plain triads into 7th/9th & slash-bass voice leading (Am9 → Am/G → Fmaj7 → E7sus4), verified bar-by-bar against strong-beat melody notes.",
+      p3_t: "3. Concert Piano Physics & Voicing", p3_d: "Dynamic LH register ceiling prevents muddy hand collisions; 18ms upward rolled Beat-1 chords, singing RH velocity balance & 4-bar phrase breathing.",
+      p4_t: "4. Creative / Compilation Separation", p4_d: "LLMs never write raw MusicXML — they make musical choices while music21 enforces exact 4.0-beat integrity, enharmonic spelling & instant transposition.",
+      s6_kicker: "KNOWLEDGE GRAPH · ROLE OF NEO4J",
+      s6_title: "What Concrete Role Does Neo4j Play?",
+      s6_sub: "Zero buzzword bloat — Neo4j powers 3 real capabilities across arranging, live playback, and multi-song memory",
+      n1_t: "① During Arranging (GraphRAG Guardrails)", n1_d: "Retrieves verified playable patterns & technique spans per tier so LLMs never hallucinate unplayable bass; traverses EASIER_TRANSPOSE_TO edges to cut black keys.",
+      n2_t: "② During Playback (Live Harmony Teleprompter)", n2_d: "Highlights the active chord live, fires a beam along PROGRESSES_TO to preview the next chord, syncs beat dots, and auditions color chords on click.",
+      n3_t: "③ Post-Composition (Cross-Song Knowledge Graph)", n3_d: "Persists every arranged song into the graph, laying the foundation for cross-song chord-progression similarity search & progressive piano practice paths.",
+      n_honest: "💡 Honest Engineering: For ultra-lightweight solo deployment, an identical in-memory fallback runs seamlessly even without Neo4j; Neo4j unlocks live GraphRAG & multi-song memory.",
+      s7_kicker: "REAL BENCHMARKS & LIVE DEMO",
+      s7_title: "Verified on Real Audio · Let's Listen Live!",
+      s7_sub: "Upload any track → Listen live while 5 Agents re-compose → Switch 3 tiers & export MusicXML / MIDI",
+      s7_m_title: "Real MP3 3-Tier Benchmark (A Minor · 108 BPM)",
+      s7_m_desc: "Same uploaded MP3 re-composed via 5-Agent × Hermes-4-405B — 100% melody match with strictly progressive piano richness:",
+      s7_b1: "Beginner · Pure Melody", s7_b2: "Easy · Dyads & Flow", s7_b3: "Concert · Rolled Octaves",
+      s7_f1: "45s fast preview with one-click Full-Song chunked upgrade",
+      s7_f2: "Dirty-state Re-compose modal & instant Play / Pause / Resume / Stop",
+      s7_f3: "Complete ZH / JA / EN interface + MusicXML & MIDI download",
+      s7_cta_demo: "Open AI Music to Piano Live Studio",
+      s7_thanks: "Thank you for listening! Ready for Live Demo & Q&A",
+      pdf_gen_title: "Generating Crisp 16:9 Pitch PDF...",
+      pdf_fname: "AI_Music_to_Piano_3Min_Pitch_EN.pdf",
+    }
+  };
+
+  /* =====================================================================
+     2. STATE, LANGUAGE & SCALING
+     ===================================================================== */
+  const slides = Array.from(document.querySelectorAll(".slide"));
+  const TOTAL = slides.length;
+  let currentIdx = 0;
+  let lang = localStorage.getItem("aimusic2piano_lang") || "zh";
+  if (!I18N[lang]) lang = "zh";
+
+  const t = (k) => (I18N[lang] && I18N[lang][k]) || I18N.zh[k] || k;
+
+  function applyLang() {
+    localStorage.setItem("aimusic2piano_lang", lang);
+    document.documentElement.lang = lang === "zh" ? "zh-CN" : lang;
+    document.querySelectorAll(".lang-btn").forEach(b => b.classList.toggle("active", b.dataset.lang === lang));
+    document.querySelectorAll("[data-i18n]").forEach(el => {
+      const val = t(el.getAttribute("data-i18n"));
+      if (typeof val === "string") el.textContent = val;
+    });
+  }
+
+  document.querySelectorAll(".lang-btn").forEach(btn => {
+    btn.addEventListener("click", () => {
+      lang = btn.dataset.lang;
+      applyLang();
+    });
+  });
+
+  function fitDeck() {
+    const vp = document.querySelector(".stage-viewport");
+    const scaler = document.getElementById("deckScaler");
+    const availW = vp.clientWidth - 36;
+    const availH = vp.clientHeight - 24;
+    const scale = Math.min(availW / 1280, availH / 720, 1.35);
+    scaler.style.transform = `scale(${Math.max(0.25, scale)})`;
+  }
+  window.addEventListener("resize", fitDeck);
+
+  /* =====================================================================
+     3. NAVIGATION & 3-MINUTE PITCH TIMER
+     ===================================================================== */
+  function buildDots() {
+    const wrap = document.getElementById("slideDots");
+    wrap.innerHTML = "";
+    for (let i = 0; i < TOTAL; i++) {
+      const b = document.createElement("button");
+      b.type = "button";
+      b.className = "sdot" + (i === currentIdx ? " active" : "");
+      b.title = `Slide ${i + 1}`;
+      b.addEventListener("click", () => goTo(i));
+      wrap.appendChild(b);
+    }
+  }
+
+  function goTo(idx) {
+    currentIdx = Math.max(0, Math.min(TOTAL - 1, idx));
+    slides.forEach((s, i) => s.classList.toggle("active", i === currentIdx));
+    document.getElementById("slideCounter").textContent = `${currentIdx + 1} / ${TOTAL}`;
+    document.querySelectorAll("#slideDots .sdot").forEach((d, i) => d.classList.toggle("active", i === currentIdx));
+    document.getElementById("prevBtn").disabled = currentIdx === 0;
+    document.getElementById("nextBtn").disabled = currentIdx === TOTAL - 1;
+  }
+
+  document.getElementById("prevBtn").addEventListener("click", () => goTo(currentIdx - 1));
+  document.getElementById("nextBtn").addEventListener("click", () => goTo(currentIdx + 1));
+  document.querySelectorAll(".road-pill").forEach(p => {
+    p.addEventListener("click", () => goTo(Number(p.dataset.jump)));
+  });
+
+  // 3:00 countdown pitch timer
+  let remainingSec = 180;
+  let timerInt = null;
+  const timerBtn = document.getElementById("pitchTimerBtn");
+  function renderTimer() {
+    const m = Math.floor(remainingSec / 60);
+    const s = remainingSec % 60;
+    timerBtn.textContent = `⏱ ${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}`;
+    timerBtn.classList.toggle("warn", remainingSec <= 30);
+  }
+  function toggleTimer(forceStart = false) {
+    if (timerInt && !forceStart) {
+      clearInterval(timerInt);
+      timerInt = null;
+      return;
+    }
+    if (timerInt) return;
+    if (remainingSec <= 0) remainingSec = 180;
+    timerInt = setInterval(() => {
+      remainingSec = Math.max(0, remainingSec - 1);
+      renderTimer();
+      if (remainingSec === 0) { clearInterval(timerInt); timerInt = null; }
+    }, 1000);
+  }
+  timerBtn.addEventListener("click", () => toggleTimer(false));
+  timerBtn.addEventListener("dblclick", () => {
+    clearInterval(timerInt); timerInt = null; remainingSec = 180; renderTimer();
+  });
+
+  document.getElementById("coverStartBtn").addEventListener("click", () => {
+    remainingSec = 180; renderTimer(); toggleTimer(true);
+    goTo(1);
+  });
+
+  document.getElementById("fullscreenBtn").addEventListener("click", () => {
+    if (!document.fullscreenElement) document.documentElement.requestFullscreen().catch(() => {});
+    else document.exitFullscreen().catch(() => {});
+  });
+
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "ArrowRight" || e.key === " " || e.key === "PageDown") { e.preventDefault(); goTo(currentIdx + 1); }
+    else if (e.key === "ArrowLeft" || e.key === "PageUp") { e.preventDefault(); goTo(currentIdx - 1); }
+    else if (e.key === "Home") goTo(0);
+    else if (e.key === "End") goTo(TOTAL - 1);
+    else if (e.key.toLowerCase() === "f") document.getElementById("fullscreenBtn").click();
+  });
+
+  /* =====================================================================
+     4. ONE-CLICK CRISP 16:9 MULTI-PAGE PDF EXPORT (html2canvas + jsPDF)
+     ===================================================================== */
+  async function exportAllSlidesToPDF() {
+    if (typeof html2canvas === "undefined" || !window.jspdf || !window.jspdf.jsPDF) {
+      window.print();
+      return;
+    }
+    const overlay = document.getElementById("pdfOverlay");
+    const statusTxt = document.getElementById("pdfStatusText");
+    const barFill = document.getElementById("pdfBarFill");
+    const host = document.getElementById("pdfStageHost");
+
+    overlay.classList.add("open");
+    barFill.style.width = "4%";
+
+    try {
+      const { jsPDF } = window.jspdf;
+      const pdf = new jsPDF({
+        orientation: "landscape",
+        unit: "px",
+        format: [1280, 720],
+        hotfixes: ["px_scaling"],
+      });
+
+      for (let i = 0; i < TOTAL; i++) {
+        statusTxt.textContent = `${i + 1} / ${TOTAL}`;
+        barFill.style.width = `${Math.round(((i + 0.5) / TOTAL) * 100)}%`;
+
+        host.innerHTML = "";
+        const clone = slides[i].cloneNode(true);
+        clone.classList.add("active");
+        clone.style.display = "flex";
+        clone.style.position = "relative";
+        clone.style.animation = "none";
+        host.appendChild(clone);
+
+        // Allow images & layout inside clone to settle
+        await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
+
+        const canvas = await html2canvas(clone, {
+          width: 1280,
+          height: 720,
+          scale: 2,
+          useCORS: true,
+          backgroundColor: "#070b15",
+          logging: false,
+        });
+        const imgData = canvas.toDataURL("image/jpeg", 0.94);
+        if (i > 0) pdf.addPage([1280, 720], "landscape");
+        pdf.addImage(imgData, "JPEG", 0, 0, 1280, 720, undefined, "FAST");
+        barFill.style.width = `${Math.round(((i + 1) / TOTAL) * 100)}%`;
+      }
+
+      host.innerHTML = "";
+      pdf.save(t("pdf_fname"));
+    } catch (err) {
+      console.error("PDF export failed, falling back to print:", err);
+      window.print();
+    } finally {
+      setTimeout(() => overlay.classList.remove("open"), 260);
+    }
+  }
+
+  ["topPdfBtn", "coverPdfBtn", "endPdfBtn"].forEach(id => {
+    const el = document.getElementById(id);
+    if (el) el.addEventListener("click", exportAllSlidesToPDF);
+  });
+
+  applyLang();
+  buildDots();
+  goTo(0);
+  fitDeck();
+  renderTimer();
+})();
+</script>
+</body>
+</html>
